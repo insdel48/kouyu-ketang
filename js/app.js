@@ -1,5 +1,5 @@
 // 页面：首页（单元列表）→ 单元 → 听课文 / 跟读打分 / 背课文 / 课本点读 / 分角色配音 / 学单词
-import { loadBook, book, unitById, unitLines, cast, wordKey, exKey } from './data.js';
+import { loadBook, book, unitById, unitLines, cast, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as asr from './asr.js';
@@ -160,7 +160,7 @@ export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } =
         <button data-mask="none" class="${mask === 'none' ? 'on' : ''}">全部遮住</button></div></div>` : ''}
       <div class="card ${canTapCard ? 'tap' : ''}" id="card" ${canTapCard ? 'title="点一下听原声"' : ''}>
         ${it.who ? `<div class="who">${avatar(it.who)}<span><span class="lesson">${esc(it.lesson || '')}</span><br>${esc(it.who)}</span></div>` : ''}
-        ${it.pic ? `<div class="pic">${esc(it.pic)}</div>` : ''}
+        ${it.pic ? `<div class="pic">${picHtml(it.pic)}</div>` : ''}
         <div class="big en" id="sent" lang="en" ${it.pic ? 'style="text-align:center"' : ''}>${ws.map((w, i) => `<span class="w ${res ? res.words[i]?.level || '' : ''}">${res ? esc(w.show) : maskWord(w, i)}</span>`).join(' ')}</div>
         <div class="zh" ${it.pic ? 'style="text-align:center"' : ''}>${esc(it.cn)}</div>
       </div>
@@ -240,7 +240,7 @@ export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } =
     busy = true; btn.classList.add('busy'); btn.querySelector('.c').innerHTML = icon('spin');
     lab.textContent = busyText();
     try {
-      const res = await asr.score(await to16k(r.samples, r.rate), it.en);
+      const res = await asr.score(await to16k(r.samples, r.rate), it.en, book.names);
       if (closed) return;
       const prev = store.best(scoreKey(it));
       last = { key: it.key, r: res };
@@ -292,7 +292,7 @@ function listenView(root, u, { touch }) {
   const topTip = touch ? (hasWords ? '点哪句读哪句，下面还能点单词' : '点哪句话，就读哪句话') : '点任意一句，从这句开始播';
   root.innerHTML = `<p class="tip" style="margin:0">${topTip}</p>
     <div class="talk ${cn ? '' : 'hidecn'}" id="talk">${bubbles(u)}</div>
-    ${touch && hasWords ? `<div class="sec">本单元单词 <span class="pill">点一下听读音</span></div><div class="wgrid">${u.words.map(w => `<button class="wcard" data-w="${esc(wordKey(w))}"><span class="p">${esc(w.pic)}</span><span class="e en">${esc(w.en)}</span><span class="c">${esc(w.cn)}</span></button>`).join('')}</div><div style="height:90px"></div>` : ''}
+    ${touch && hasWords ? `<div class="sec">本单元单词 <span class="pill">点一下听读音</span></div><div class="wgrid">${u.words.map(w => `<button class="wcard" data-w="${esc(wordKey(w))}"><span class="p">${picHtml(w.pic)}</span><span class="e en">${esc(w.en)}</span><span class="c">${esc(w.cn)}</span></button>`).join('')}</div><div style="height:90px"></div>` : ''}
     <div class="tools">
       ${touch ? '' : `<button class="btn main" id="all">${icon('play')}全部播放</button>`}
       <button class="btn ${slow ? 'main' : ''}" id="slow" aria-pressed="false">${icon('slow')}慢速</button>
@@ -427,7 +427,7 @@ function roleView(root, u) {
       sc.textContent = asr.state.phase === 'ready' ? '打分中…' : '已录好，等打分包下好…';
       const pcm = await to16k(r.samples, r.rate);
       if (my !== run) return;
-      asr.score(pcm, ln.en).then(res => {
+      asr.score(pcm, ln.en, book.names).then(res => {
         store.record('o:' + ln.key, res.score);
         sc.style.color = `var(--${levelOf(res.score)})`; sc.textContent = `${res.score} 分`;
       }).catch(() => { sc.style.color = 'var(--mute)'; sc.textContent = '已录好'; });
@@ -477,7 +477,7 @@ function home() {
     <main class="wrap"><h2 class="sec">选一个单元</h2>
       <div class="units">${book.units.map(u => `<button class="unit" data-u="${u.id}"><span class="no">${esc(u.no)}</span>
         <span class="t en" lang="en">${esc(u.title)}</span><span class="cn">${esc(u.cn)}</span>
-        <span class="foot"><span class="pics">${(u.words || []).slice(0, 6).map(w => esc(w.pic)).join('')}</span>${starsHtml(store.stars(unitKeys(u)))}</span></button>`).join('')}</div>
+        <span class="foot"><span class="pics">${(u.words || []).slice(0, 6).map(w => picHtml(w.pic)).join('')}</span>${starsHtml(store.stars(unitKeys(u)))}</span></button>`).join('')}</div>
       <p class="tip" style="margin-top:28px">${esc(book.book.note || '')}</p></main>`;
   app.querySelectorAll('[data-u]').forEach(b => b.onclick = () => (location.hash = b.dataset.u));
 }
@@ -485,7 +485,7 @@ function home() {
 function unitPage(u) {
   const n = unitLines(u).length, wn = (u.words || []).length;
   app.innerHTML = `${bar(u.no + ' · ' + u.title, u.cn, '#')}<main class="wrap">
-    <div class="feats">${FEATS.map(f => `<button class="feat" data-f="${f.id}"><span class="ic" style="background:${f.bg}">${icon(f.ic)}</span>
+    <div class="feats">${FEATS.filter(f => f.id !== 'words' || wn).map(f => `<button class="feat" data-f="${f.id}"><span class="ic" style="background:${f.bg}">${icon(f.ic)}</span>
       <span><b>${f.name}${f.tag ? `<span class="tag">${f.tag}</span>` : ''}</b><span>${f.sub}</span></span><span class="go">${icon('next')}</span></button>`).join('')}</div>
     <p class="tip" style="margin-top:20px">共 ${n} 句课文${wn ? ` · ${wn} 个单词` : ''} · 读课文 ${starsHtml(store.stars(unitKeys(u)))}</p></main>`;
   app.querySelector('.bar .wrap').append(asrPill());

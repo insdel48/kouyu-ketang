@@ -1,23 +1,1595 @@
 {
-  "book": {"title": "英语口语 一年级上册", "sub": "广州版（教科版）", "note": "测试内容"},
-  "cast": {
-    "Teacher": {"voice": "serena", "style": "A warm, cheerful primary school English teacher speaking clearly and a little slowly to young children.", "color": "#ffd9a8", "icon": "👩‍🏫"},
-    "Narrator": {"voice": "serena", "style": "A warm, cheerful teacher reading clearly and slowly to young children.", "color": "#ffe9a8", "icon": "📖", "narrator": true},
-    "Andy": {"voice": "aiden", "style": "A cheerful young boy, bright and friendly, speaking clearly and slowly.", "color": "#bfe3ff", "icon": "👦"},
-    "Amy": {"voice": "serena", "style": "A cheerful little girl, sweet and lively, speaking clearly and slowly.", "color": "#ffc9de", "icon": "👧"}
+ "book": {
+  "title": "英语口语 一年级上册",
+  "sub": "广州版 · 广州出版社",
+  "note": "课文按 2026 年在用的广州版课本整理，读音为电脑合成的标准发音。"
+ },
+ "voices": {
+  "teacher": "A warm, friendly young American woman primary school English teacher, clear standard American accent, speaking slowly and cheerfully to young children.",
+  "man": "A kind, friendly middle-aged American man teacher with a warm deep voice, clear standard American accent, speaking slowly to young children.",
+  "boy": "A lively, cheerful seven-year-old American boy, clear native English pronunciation, speaking a little slowly.",
+  "boy2": "A friendly, bright eight-year-old American boy, clear native English pronunciation, speaking a little slowly.",
+  "bigboy": "A gentle, slightly deep-voiced ten-year-old American boy, calm and kind, clear native English pronunciation, speaking slowly.",
+  "girl": "A sweet, cheerful seven-year-old American girl, clear native English pronunciation, speaking a little slowly.",
+  "girl2": "A bright, happy eight-year-old British girl, clear native English pronunciation, speaking a little slowly."
+ },
+ "names": [
+  "Andy",
+  "Koto",
+  "Amy",
+  "Bobby",
+  "Leo",
+  "Gao",
+  "Zhou",
+  "Yongxian",
+  "Julia",
+  "Chen",
+  "Jiamin",
+  "Xiaoling",
+  "Ben",
+  "Sue",
+  "Jim"
+ ],
+ "cast": {
+  "Narrator": {
+   "narrator": true,
+   "icon": "📖",
+   "color": "#ffe9a8",
+   "voice": "teacher"
   },
-  "units": [
-    {"id": "u1", "no": "Unit 1", "title": "Hello!", "cn": "你好", "lessons": [
-      {"id": "u1a", "title": "Let's talk", "lines": [
-        {"who": "Andy", "en": "Hello! I'm Andy.", "cn": "你好！我是安迪。"},
-        {"who": "Amy", "en": "Hi! I'm Amy.", "cn": "嗨！我是艾米。"},
-        {"who": "Teacher", "en": "Good morning, class.", "cn": "早上好，同学们。"}
-      ]}
-    ], "words": [
-      {"en": "bag", "cn": "书包", "pic": "🎒", "ex": "I have a bag.", "exCn": "我有一个书包。"},
-      {"en": "pen", "cn": "钢笔", "pic": "🖊️", "ex": "This is my pen.", "exCn": "这是我的钢笔。"},
-      {"en": "book", "cn": "书", "pic": "📕", "ex": "I have a book.", "exCn": "我有一本书。"},
-      {"en": "ruler", "cn": "尺子", "pic": "📏", "ex": "Here's my ruler.", "exCn": "这是我的尺子。"}
-    ]}
-  ]
+  "Teacher": {
+   "narrator": true,
+   "icon": "📖",
+   "color": "#ffe9a8",
+   "voice": "teacher"
+  },
+  "Kids": {
+   "narrator": true,
+   "icon": "🧒",
+   "color": "#d7f0c8",
+   "voice": "girl"
+  },
+  "Andy": {
+   "icon": "🐒",
+   "color": "#ffd9a8",
+   "voice": "boy"
+  },
+  "Koto": {
+   "icon": "🦘",
+   "color": "#f5d5b8",
+   "voice": "boy2"
+  },
+  "Amy": {
+   "icon": "🐰",
+   "color": "#ffd1e3",
+   "voice": "girl"
+  },
+  "Bobby": {
+   "icon": "🐘",
+   "color": "#cfe0f5",
+   "voice": "bigboy"
+  },
+  "Mr Leo": {
+   "icon": "🦁",
+   "color": "#ffe08a",
+   "voice": "man"
+  },
+  "Miss Gao": {
+   "icon": "👩‍🏫",
+   "color": "#e5d4ff",
+   "voice": "teacher"
+  },
+  "Zhou Yongxian": {
+   "icon": "👦",
+   "color": "#c9ecf5",
+   "voice": "boy2"
+  },
+  "Julia": {
+   "icon": "👧",
+   "color": "#ffd1e3",
+   "voice": "girl"
+  },
+  "Chen Jiamin": {
+   "icon": "👧",
+   "color": "#f9e0c7",
+   "voice": "girl2"
+  },
+  "Girl": {
+   "icon": "👧",
+   "color": "#ffd1e3",
+   "voice": "girl"
+  },
+  "Boy": {
+   "icon": "👦",
+   "color": "#c9ecf5",
+   "voice": "boy2"
+  },
+  "Monkey": {
+   "icon": "🐵",
+   "color": "#ffd9a8",
+   "voice": "boy"
+  },
+  "Bird": {
+   "icon": "🐦",
+   "color": "#cfe0f5",
+   "voice": "girl2"
+  },
+  "Fish": {
+   "icon": "🐟",
+   "color": "#c9ecf5",
+   "voice": "boy2"
+  },
+  "Elephant": {
+   "icon": "🐘",
+   "color": "#dfe3ea",
+   "voice": "bigboy"
+  },
+  "Rabbit": {
+   "icon": "🐇",
+   "color": "#ffd1e3",
+   "voice": "girl"
+  }
+ },
+ "units": [
+  {
+   "id": "u1",
+   "no": "Unit 1",
+   "title": "Hello, I'm Andy",
+   "cn": "你好，我是安迪",
+   "lessons": [
+    {
+     "id": "u1-sing",
+     "title": "Let's sing · Hi, hello",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Hi, hello.",
+       "cn": "嗨，你好。"
+      },
+      {
+       "who": "Narrator",
+       "en": "What's your name?",
+       "cn": "你叫什么名字？"
+      },
+      {
+       "who": "Narrator",
+       "en": "My name is Andy.",
+       "cn": "我的名字叫安迪。"
+      }
+     ]
+    },
+    {
+     "id": "u1-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Hello, Ben.",
+       "cn": "你好，本。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Hello, Sue.",
+       "cn": "你好，休。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Hello, Jim.",
+       "cn": "你好，吉姆。"
+      },
+      {
+       "who": "Narrator",
+       "en": "How are you?",
+       "cn": "你好吗？"
+      },
+      {
+       "who": "Narrator",
+       "en": "Superb!",
+       "cn": "好极了！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Good!",
+       "cn": "很好！"
+      },
+      {
+       "who": "Narrator",
+       "en": "OK!",
+       "cn": "过得去！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Great!",
+       "cn": "非常好！"
+      }
+     ]
+    },
+    {
+     "id": "u1-play",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Mr Leo",
+       "en": "Bobby.",
+       "cn": "波比。"
+      },
+      {
+       "who": "Bobby",
+       "en": "Here, Mr Leo.",
+       "cn": "我在这，狮子老师。"
+      },
+      {
+       "who": "Miss Gao",
+       "en": "Zhou Yongxian.",
+       "cn": "周永先。"
+      },
+      {
+       "who": "Zhou Yongxian",
+       "en": "Here, Miss Gao.",
+       "cn": "我在这，高老师。"
+      }
+     ]
+    },
+    {
+     "id": "u1-try",
+     "title": "Let's try",
+     "lines": [
+      {
+       "who": "Julia",
+       "en": "Hello, my name is Julia.",
+       "cn": "你好，我的名字叫茱莉亚。"
+      },
+      {
+       "who": "Chen Jiamin",
+       "en": "Hi, my name is Chen Jiamin.",
+       "cn": "嗨，我的名字叫陈嘉敏。"
+      }
+     ]
+    },
+    {
+     "id": "u1-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Andy",
+       "en": "Hi, my name is Andy.",
+       "cn": "嗨，我的名字叫安迪。"
+      },
+      {
+       "who": "Andy",
+       "en": "What's your name?",
+       "cn": "你叫什么名字？"
+      },
+      {
+       "who": "Koto",
+       "en": "I'm Koto.",
+       "cn": "我叫库图。"
+      },
+      {
+       "who": "Bobby",
+       "en": "I'm Bobby.",
+       "cn": "我是波比。"
+      },
+      {
+       "who": "Amy",
+       "en": "My name is Amy.",
+       "cn": "我的名字叫艾米。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Good morning. I'm Mr Leo.",
+       "cn": "早上好，我是狮子老师。"
+      },
+      {
+       "who": "Kids",
+       "en": "Good morning, Mr Leo.",
+       "cn": "早上好，狮子老师。"
+      }
+     ]
+    }
+   ],
+   "words": []
+  },
+  {
+   "id": "u2",
+   "no": "Unit 2",
+   "title": "I have a new bag",
+   "cn": "我有一个新书包",
+   "lessons": [
+    {
+     "id": "u2-sing",
+     "title": "Let's sing · I have a new pencil",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "I have a pencil.",
+       "cn": "我有一支铅笔。"
+      },
+      {
+       "who": "Narrator",
+       "en": "It is new.",
+       "cn": "它是新的。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Here is my pencil.",
+       "cn": "这是我的铅笔。"
+      }
+     ]
+    },
+    {
+     "id": "u2-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Who took the book from Andy's bag?",
+       "cn": "谁从安迪的书包里拿了书？"
+      },
+      {
+       "who": "Narrator",
+       "en": "Amy took the book from Andy's bag.",
+       "cn": "艾米从安迪的书包里拿了书。"
+      },
+      {
+       "who": "Amy",
+       "en": "Who? Me? Can't be!",
+       "cn": "谁？我？不可能！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Koto took the book from Andy's bag.",
+       "cn": "库图从安迪的书包里拿了书。"
+      }
+     ]
+    },
+    {
+     "id": "u2-move",
+     "title": "Let's move",
+     "lines": [
+      {
+       "who": "Mr Leo",
+       "en": "Show me your pencil-case.",
+       "cn": "让我看看你的铅笔盒。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Show me your ruler.",
+       "cn": "让我看看你的尺子。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Show me your eraser.",
+       "cn": "让我看看你的橡皮。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Open your book.",
+       "cn": "打开你的书本。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Close your book.",
+       "cn": "合上你的书本。"
+      }
+     ]
+    },
+    {
+     "id": "u2-play",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "I have a book.",
+       "cn": "我有一本书。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have a book and a pencil.",
+       "cn": "我有一本书和一支铅笔。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have a book, a pencil and an eraser.",
+       "cn": "我有一本书、一支铅笔和一块橡皮。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have a book, a pencil, an eraser and a ruler.",
+       "cn": "我有一本书、一支铅笔、一块橡皮和一把尺子。"
+      }
+     ]
+    },
+    {
+     "id": "u2-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Mr Leo",
+       "en": "Show me something new.",
+       "cn": "让我看看你们的新东西。"
+      },
+      {
+       "who": "Amy",
+       "en": "I have a new pencil.",
+       "cn": "我有一支新铅笔。"
+      },
+      {
+       "who": "Bobby",
+       "en": "I have a new bag.",
+       "cn": "我有一个新书包。"
+      },
+      {
+       "who": "Andy",
+       "en": "I have a new pencil-case.",
+       "cn": "我有一个新铅笔盒。"
+      },
+      {
+       "who": "Koto",
+       "en": "Er... I have...",
+       "cn": "呃……我有……"
+      },
+      {
+       "who": "Koto",
+       "en": "I have a new tooth!",
+       "cn": "我有一颗新牙！"
+      },
+      {
+       "who": "Kids",
+       "en": "Me too!",
+       "cn": "我也是！"
+      }
+     ]
+    }
+   ],
+   "words": [
+    {
+     "en": "pencil",
+     "cn": "铅笔",
+     "pic": "✏️",
+     "ex": "I have a pencil.",
+     "exCn": "我有一支铅笔。"
+    },
+    {
+     "en": "new",
+     "cn": "新的",
+     "pic": "✨",
+     "ex": "It is new.",
+     "exCn": "它是新的。"
+    },
+    {
+     "en": "book",
+     "cn": "书",
+     "pic": "📕",
+     "ex": "Open your book.",
+     "exCn": "打开你的书本。"
+    },
+    {
+     "en": "bag",
+     "cn": "书包",
+     "pic": "🎒",
+     "ex": "I have a new bag.",
+     "exCn": "我有一个新书包。"
+    },
+    {
+     "en": "ruler",
+     "cn": "尺子",
+     "pic": "📏",
+     "ex": "Show me your ruler.",
+     "exCn": "让我看看你的尺子。"
+    },
+    {
+     "en": "pencil-case",
+     "cn": "铅笔盒",
+     "pic": "pics/pencil-case.svg",
+     "ex": "Show me your pencil-case.",
+     "exCn": "让我看看你的铅笔盒。"
+    },
+    {
+     "en": "eraser",
+     "cn": "橡皮",
+     "pic": "pics/eraser.svg",
+     "ex": "Show me your eraser.",
+     "exCn": "让我看看你的橡皮。"
+    }
+   ]
+  },
+  {
+   "id": "u3",
+   "no": "Unit 3",
+   "title": "Count from one to ten",
+   "cn": "从一数到十",
+   "lessons": [
+    {
+     "id": "u3-sing",
+     "title": "Let's sing · Ten little cats",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "One little, two little, three little black cats.",
+       "cn": "一只、两只、三只小黑猫。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Four little, five little, six little black cats.",
+       "cn": "四只、五只、六只小黑猫。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Seven little, eight little, nine little black cats.",
+       "cn": "七只、八只、九只小黑猫。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Ten little cats in a row!",
+       "cn": "十只小猫排成了一排！"
+      }
+     ]
+    },
+    {
+     "id": "u3-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "One, two. Tie your shoe.",
+       "cn": "一，二。系上你的鞋带。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Three, four. Close the door.",
+       "cn": "三，四。把门关上。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Five, six. Pick up sticks.",
+       "cn": "五，六。把小棍捡起来。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Seven, eight. Don't be late.",
+       "cn": "七，八。别迟到了。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Nine, ten. Start again.",
+       "cn": "九，十。再从头开始。"
+      }
+     ]
+    },
+    {
+     "id": "u3-play",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "How many dogs do you have?",
+       "cn": "你有多少只狗？"
+      },
+      {
+       "who": "Boy",
+       "en": "I have three dogs.",
+       "cn": "我有三只狗。"
+      }
+     ]
+    },
+    {
+     "id": "u3-try",
+     "title": "Let's try",
+     "lines": [
+      {
+       "who": "Boy",
+       "en": "I have four pencils.",
+       "cn": "我有四支铅笔。"
+      }
+     ]
+    },
+    {
+     "id": "u3-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "Look, a pencil!",
+       "cn": "看，一支铅笔！"
+      },
+      {
+       "who": "Boy",
+       "en": "It's my pencil. It's new.",
+       "cn": "它是我的铅笔。它是新的。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have two new pencils.",
+       "cn": "我有两支新铅笔。"
+      },
+      {
+       "who": "Boy",
+       "en": "I have three new pencils.",
+       "cn": "我有三支新铅笔。"
+      },
+      {
+       "who": "Monkey",
+       "en": "One, two, three, four, five, six.",
+       "cn": "一、二、三、四、五、六。"
+      },
+      {
+       "who": "Monkey",
+       "en": "I have six new pencils.",
+       "cn": "我有六支新铅笔。"
+      },
+      {
+       "who": "Girl",
+       "en": "My pencil!",
+       "cn": "我的铅笔！"
+      },
+      {
+       "who": "Boy",
+       "en": "My pencils!",
+       "cn": "我的铅笔！"
+      }
+     ]
+    }
+   ],
+   "words": [
+    {
+     "en": "one",
+     "cn": "一",
+     "pic": "1️⃣",
+     "ex": "I have one pencil.",
+     "exCn": "我有一支铅笔。"
+    },
+    {
+     "en": "two",
+     "cn": "二",
+     "pic": "2️⃣",
+     "ex": "I have two pencils.",
+     "exCn": "我有二支铅笔。"
+    },
+    {
+     "en": "three",
+     "cn": "三",
+     "pic": "3️⃣",
+     "ex": "I have three pencils.",
+     "exCn": "我有三支铅笔。"
+    },
+    {
+     "en": "four",
+     "cn": "四",
+     "pic": "4️⃣",
+     "ex": "I have four pencils.",
+     "exCn": "我有四支铅笔。"
+    },
+    {
+     "en": "five",
+     "cn": "五",
+     "pic": "5️⃣",
+     "ex": "I have five pencils.",
+     "exCn": "我有五支铅笔。"
+    },
+    {
+     "en": "six",
+     "cn": "六",
+     "pic": "6️⃣",
+     "ex": "I have six pencils.",
+     "exCn": "我有六支铅笔。"
+    },
+    {
+     "en": "seven",
+     "cn": "七",
+     "pic": "7️⃣",
+     "ex": "I have seven pencils.",
+     "exCn": "我有七支铅笔。"
+    },
+    {
+     "en": "eight",
+     "cn": "八",
+     "pic": "8️⃣",
+     "ex": "I have eight pencils.",
+     "exCn": "我有八支铅笔。"
+    },
+    {
+     "en": "nine",
+     "cn": "九",
+     "pic": "9️⃣",
+     "ex": "I have nine pencils.",
+     "exCn": "我有九支铅笔。"
+    },
+    {
+     "en": "ten",
+     "cn": "十",
+     "pic": "🔟",
+     "ex": "I have ten pencils.",
+     "exCn": "我有十支铅笔。"
+    },
+    {
+     "en": "dog",
+     "cn": "狗",
+     "pic": "🐶",
+     "ex": "I have a dog.",
+     "exCn": "我有一只狗。"
+    },
+    {
+     "en": "teddy bear",
+     "cn": "泰迪熊",
+     "pic": "🧸",
+     "ex": "I have a teddy bear.",
+     "exCn": "我有一只泰迪熊。"
+    },
+    {
+     "en": "cat",
+     "cn": "猫",
+     "pic": "🐱",
+     "ex": "I have a cat.",
+     "exCn": "我有一只猫。"
+    },
+    {
+     "en": "doll",
+     "cn": "玩具娃娃",
+     "pic": "🪆",
+     "ex": "I have a doll.",
+     "exCn": "我有一个玩具娃娃。"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "no": "Revision 1",
+   "title": "Revision (I)",
+   "cn": "复习一",
+   "lessons": [
+    {
+     "id": "r1-game",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "What's your name?",
+       "cn": "你叫什么名字？"
+      },
+      {
+       "who": "Boy",
+       "en": "My name is Xiaoling.",
+       "cn": "我的名字叫小玲。"
+      },
+      {
+       "who": "Koto",
+       "en": "I have a new tooth.",
+       "cn": "我有一颗新牙。"
+      },
+      {
+       "who": "Kids",
+       "en": "Me too.",
+       "cn": "我也是。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have three dolls.",
+       "cn": "我有三个玩具娃娃。"
+      }
+     ]
+    }
+   ],
+   "words": []
+  },
+  {
+   "id": "u4",
+   "no": "Unit 4",
+   "title": "I like green",
+   "cn": "我喜欢绿色",
+   "lessons": [
+    {
+     "id": "u4-sing",
+     "title": "Let's sing · Rainbow",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Rainbow purple, rainbow blue,",
+       "cn": "彩虹紫，彩虹蓝，"
+      },
+      {
+       "who": "Narrator",
+       "en": "Rainbow green and yellow too.",
+       "cn": "彩虹绿又黄。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Rainbow orange, rainbow red,",
+       "cn": "彩虹橙，彩虹红，"
+      },
+      {
+       "who": "Narrator",
+       "en": "Rainbow smiling overhead.",
+       "cn": "彩虹在我们上空微笑。"
+      }
+     ]
+    },
+    {
+     "id": "u4-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "I like pink.",
+       "cn": "我喜欢粉色。"
+      },
+      {
+       "who": "Narrator",
+       "en": "I like blue.",
+       "cn": "我喜欢蓝色。"
+      },
+      {
+       "who": "Narrator",
+       "en": "I like black.",
+       "cn": "我喜欢黑色。"
+      },
+      {
+       "who": "Narrator",
+       "en": "It's cool.",
+       "cn": "它真酷。"
+      }
+     ]
+    },
+    {
+     "id": "u4-move",
+     "title": "Let's move",
+     "lines": [
+      {
+       "who": "Mr Leo",
+       "en": "Red up!",
+       "cn": "举起红色旗子！"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Yellow up!",
+       "cn": "举起黄色旗子！"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Red down!",
+       "cn": "放下红色旗子！"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Blue and yellow up!",
+       "cn": "举起蓝色和黄色旗子！"
+      }
+     ]
+    },
+    {
+     "id": "u4-try",
+     "title": "Let's try",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "Pick a number.",
+       "cn": "选择一个数字。"
+      },
+      {
+       "who": "Boy",
+       "en": "Number eight.",
+       "cn": "数字八。"
+      },
+      {
+       "who": "Girl",
+       "en": "What colour is it?",
+       "cn": "它是什么颜色的？"
+      },
+      {
+       "who": "Boy",
+       "en": "Green.",
+       "cn": "绿色。"
+      },
+      {
+       "who": "Girl",
+       "en": "Find another green card.",
+       "cn": "找出另一张绿色的卡。"
+      },
+      {
+       "who": "Boy",
+       "en": "Er... Number three.",
+       "cn": "呃……数字三。"
+      },
+      {
+       "who": "Girl",
+       "en": "Oh, it's purple.",
+       "cn": "噢，它是紫色的。"
+      },
+      {
+       "who": "Boy",
+       "en": "Number nine.",
+       "cn": "数字九。"
+      },
+      {
+       "who": "Girl",
+       "en": "Great! It's green.",
+       "cn": "太棒了！它是绿色的。"
+      }
+     ]
+    },
+    {
+     "id": "u4-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Koto",
+       "en": "Balloons! I like the balloons!",
+       "cn": "气球！我喜欢这些气球！"
+      },
+      {
+       "who": "Andy",
+       "en": "I like the green one.",
+       "cn": "我喜欢绿色气球。"
+      },
+      {
+       "who": "Amy",
+       "en": "I like the pink one.",
+       "cn": "我喜欢粉色气球。"
+      },
+      {
+       "who": "Koto",
+       "en": "I like the purple one.",
+       "cn": "我喜欢紫色气球。"
+      },
+      {
+       "who": "Bobby",
+       "en": "I like the yellow one.",
+       "cn": "我喜欢黄色气球。"
+      },
+      {
+       "who": "Andy",
+       "en": "I like the yellow one too. Give it to me.",
+       "cn": "我也喜欢黄色气球。把它给我。"
+      },
+      {
+       "who": "Andy",
+       "en": "Oh no! Help!",
+       "cn": "哦，不！救命！"
+      },
+      {
+       "who": "Bobby",
+       "en": "Are you OK?",
+       "cn": "你还好吗？"
+      },
+      {
+       "who": "Andy",
+       "en": "I'm OK. Sorry, Bobby.",
+       "cn": "我还行。抱歉，波比。"
+      }
+     ]
+    }
+   ],
+   "words": [
+    {
+     "en": "purple",
+     "cn": "紫色",
+     "pic": "🟣",
+     "ex": "I like purple.",
+     "exCn": "我喜欢紫色。"
+    },
+    {
+     "en": "blue",
+     "cn": "蓝色",
+     "pic": "🔵",
+     "ex": "I like blue.",
+     "exCn": "我喜欢蓝色。"
+    },
+    {
+     "en": "green",
+     "cn": "绿色",
+     "pic": "🟢",
+     "ex": "I like green.",
+     "exCn": "我喜欢绿色。"
+    },
+    {
+     "en": "yellow",
+     "cn": "黄色",
+     "pic": "🟡",
+     "ex": "I like yellow.",
+     "exCn": "我喜欢黄色。"
+    },
+    {
+     "en": "orange",
+     "cn": "橙色",
+     "pic": "🟠",
+     "ex": "I like orange.",
+     "exCn": "我喜欢橙色。"
+    },
+    {
+     "en": "red",
+     "cn": "红色",
+     "pic": "🔴",
+     "ex": "I like red.",
+     "exCn": "我喜欢红色。"
+    },
+    {
+     "en": "pink",
+     "cn": "粉红色",
+     "pic": "🩷",
+     "ex": "I like pink.",
+     "exCn": "我喜欢粉红色。"
+    },
+    {
+     "en": "black",
+     "cn": "黑色",
+     "pic": "⚫",
+     "ex": "I like black.",
+     "exCn": "我喜欢黑色。"
+    }
+   ]
+  },
+  {
+   "id": "u5",
+   "no": "Unit 5",
+   "title": "Here's my scooter",
+   "cn": "这是我的滑板车",
+   "lessons": [
+    {
+     "id": "u5-sing",
+     "title": "Let's sing · Do you have...?",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Do you have a little plane?",
+       "cn": "你有一架小飞机吗？"
+      },
+      {
+       "who": "Narrator",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Do you have a little car?",
+       "cn": "你有一辆小汽车吗？"
+      },
+      {
+       "who": "Narrator",
+       "en": "No, I don't.",
+       "cn": "不，我没有。"
+      }
+     ]
+    },
+    {
+     "id": "u5-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Here's my puzzle.",
+       "cn": "这是我的拼图。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Here's my plane.",
+       "cn": "这是我的飞机。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Here's my doll.",
+       "cn": "这是我的玩具娃娃。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Here's my train.",
+       "cn": "这是我的火车。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Here's my scooter, in the rain.",
+       "cn": "这是我的滑板车，淋着雨。"
+      }
+     ]
+    },
+    {
+     "id": "u5-play",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Boy",
+       "en": "I have a train.",
+       "cn": "我有一列火车。"
+      },
+      {
+       "who": "Boy",
+       "en": "It's red and green.",
+       "cn": "它是红绿相间的。"
+      },
+      {
+       "who": "Boy",
+       "en": "It's new.",
+       "cn": "它是新的。"
+      },
+      {
+       "who": "Boy",
+       "en": "I like my train.",
+       "cn": "我喜欢我的火车。"
+      },
+      {
+       "who": "Girl",
+       "en": "I have a skipping rope.",
+       "cn": "我有一根跳绳。"
+      },
+      {
+       "who": "Girl",
+       "en": "It's red.",
+       "cn": "它是红色的。"
+      },
+      {
+       "who": "Girl",
+       "en": "It's new.",
+       "cn": "它是新的。"
+      },
+      {
+       "who": "Girl",
+       "en": "I like my skipping rope.",
+       "cn": "我喜欢我的跳绳。"
+      }
+     ]
+    },
+    {
+     "id": "u5-try",
+     "title": "Let's try",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "Andy, do you have a scooter?",
+       "cn": "安迪，你有滑板车吗？"
+      },
+      {
+       "who": "Andy",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Girl",
+       "en": "Do you have a plane?",
+       "cn": "你有一架飞机吗？"
+      },
+      {
+       "who": "Andy",
+       "en": "No, I don't.",
+       "cn": "不，我没有。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Three kids have scooters.",
+       "cn": "三个孩子有滑板车。"
+      }
+     ]
+    },
+    {
+     "id": "u5-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Andy",
+       "en": "I have a bag. Do you have a bag?",
+       "cn": "我有一个书包。你有书包吗？"
+      },
+      {
+       "who": "Boy",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Andy",
+       "en": "I have a cap. Do you have a cap?",
+       "cn": "我有一顶帽子。你有帽子吗？"
+      },
+      {
+       "who": "Boy",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Andy",
+       "en": "I have a watch. Do you have a watch?",
+       "cn": "我有一只手表。你有手表吗？"
+      },
+      {
+       "who": "Boy",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Andy",
+       "en": "I have a scooter. Do you have a scooter?",
+       "cn": "我有一辆滑板车。你有滑板车吗？"
+      },
+      {
+       "who": "Boy",
+       "en": "Yes, I do.",
+       "cn": "是的，我有。"
+      },
+      {
+       "who": "Andy",
+       "en": "Er...",
+       "cn": "呃……"
+      },
+      {
+       "who": "Boy",
+       "en": "Ha ha!",
+       "cn": "哈哈！"
+      },
+      {
+       "who": "Andy",
+       "en": "I have a tail! Do you have a tail?",
+       "cn": "我有一条尾巴！你有尾巴吗？"
+      },
+      {
+       "who": "Boy",
+       "en": "No, I don't.",
+       "cn": "不，我没有。"
+      }
+     ]
+    }
+   ],
+   "words": [
+    {
+     "en": "plane",
+     "cn": "飞机",
+     "pic": "✈️",
+     "ex": "Here's my plane.",
+     "exCn": "这是我的飞机。"
+    },
+    {
+     "en": "car",
+     "cn": "小汽车",
+     "pic": "🚗",
+     "ex": "Do you have a car?",
+     "exCn": "你有小汽车吗？"
+    },
+    {
+     "en": "puzzle",
+     "cn": "拼图",
+     "pic": "🧩",
+     "ex": "Here's my puzzle.",
+     "exCn": "这是我的拼图。"
+    },
+    {
+     "en": "train",
+     "cn": "火车",
+     "pic": "🚂",
+     "ex": "I have a train.",
+     "exCn": "我有一列火车。"
+    },
+    {
+     "en": "scooter",
+     "cn": "滑板车",
+     "pic": "🛴",
+     "ex": "Here's my scooter.",
+     "exCn": "这是我的滑板车。"
+    },
+    {
+     "en": "skipping rope",
+     "cn": "跳绳",
+     "pic": "pics/skipping-rope.svg",
+     "ex": "I have a skipping rope.",
+     "exCn": "我有一根跳绳。"
+    }
+   ]
+  },
+  {
+   "id": "u6",
+   "no": "Unit 6",
+   "title": "I can jump",
+   "cn": "我会跳",
+   "lessons": [
+    {
+     "id": "u6-chant",
+     "title": "Let's chant",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Lion! Lion! Go! Go! Go!",
+       "cn": "狮子！狮子！加油！加油！加油！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Monkey! Monkey! Go! Go! Go!",
+       "cn": "猴子！猴子！加油！加油！加油！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Rabbit! Rabbit! Go! Go! Go!",
+       "cn": "兔子！兔子！加油！加油！加油！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Elephant! Elephant! Go! Go! Go!",
+       "cn": "大象！大象！加油！加油！加油！"
+      },
+      {
+       "who": "Narrator",
+       "en": "Kangaroo! Kangaroo! Go! Go! Go!",
+       "cn": "袋鼠！袋鼠！加油！加油！加油！"
+      }
+     ]
+    },
+    {
+     "id": "u6-sing",
+     "title": "Let's sing · Andy can swing",
+     "lines": [
+      {
+       "who": "Narrator",
+       "en": "Andy is a monkey.",
+       "cn": "安迪是一只猴子。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Andy can swing.",
+       "cn": "安迪会荡秋千。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Amy is a rabbit.",
+       "cn": "艾米是一只兔子。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Amy can run.",
+       "cn": "艾米能跑。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Bobby is an elephant.",
+       "cn": "波比是一头大象。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Bobby can walk.",
+       "cn": "波比能走。"
+      },
+      {
+       "who": "Narrator",
+       "en": "Koto the kangaroo can jump far.",
+       "cn": "袋鼠库图可以跳很远。"
+      }
+     ]
+    },
+    {
+     "id": "u6-play",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Mr Leo",
+       "en": "Swim like a fish.",
+       "cn": "像鱼一样游泳。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Fly like a bird.",
+       "cn": "像鸟一样飞翔。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Jump like a kangaroo.",
+       "cn": "像袋鼠一样跳。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Walk like an elephant.",
+       "cn": "像大象那样走路。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Hop like a rabbit.",
+       "cn": "像兔子一样单脚跳。"
+      },
+      {
+       "who": "Mr Leo",
+       "en": "Swing like a monkey.",
+       "cn": "像猴子一样荡秋千。"
+      }
+     ]
+    },
+    {
+     "id": "u6-try",
+     "title": "Let's try",
+     "lines": [
+      {
+       "who": "Girl",
+       "en": "I'm a rabbit. I can jump.",
+       "cn": "我是一只兔子。我能跳。"
+      },
+      {
+       "who": "Boy",
+       "en": "I'm a bird. I can fly.",
+       "cn": "我是一只鸟。我会飞。"
+      },
+      {
+       "who": "Boy",
+       "en": "I'm a fish. I can swim.",
+       "cn": "我是一条鱼。我会游泳。"
+      },
+      {
+       "who": "Girl",
+       "en": "I'm a kangaroo. I can jump.",
+       "cn": "我是一只袋鼠。我能跳。"
+      },
+      {
+       "who": "Boy",
+       "en": "I'm a lion. I can run.",
+       "cn": "我是一头狮子。我能跑。"
+      }
+     ]
+    },
+    {
+     "id": "u6-story",
+     "title": "Story time",
+     "lines": [
+      {
+       "who": "Monkey",
+       "en": "A river!",
+       "cn": "一条河！"
+      },
+      {
+       "who": "Bird",
+       "en": "I can fly over the river.",
+       "cn": "我能飞过这条河。"
+      },
+      {
+       "who": "Monkey",
+       "en": "I can swing over the river.",
+       "cn": "我能荡过这条河。"
+      },
+      {
+       "who": "Fish",
+       "en": "I can swim across the river.",
+       "cn": "我能游过这条河。"
+      },
+      {
+       "who": "Elephant",
+       "en": "I can walk across the river.",
+       "cn": "我能走过这条河。"
+      },
+      {
+       "who": "Rabbit",
+       "en": "What can I do?",
+       "cn": "我该怎么办呢？"
+      },
+      {
+       "who": "Elephant",
+       "en": "Let me help you, Rabbit.",
+       "cn": "让我来帮你吧，兔子。"
+      },
+      {
+       "who": "Rabbit",
+       "en": "Thank you, Elephant.",
+       "cn": "谢谢你，大象。"
+      }
+     ]
+    }
+   ],
+   "words": [
+    {
+     "en": "lion",
+     "cn": "狮子",
+     "pic": "🦁",
+     "ex": "I'm a lion.",
+     "exCn": "我是一头狮子。"
+    },
+    {
+     "en": "monkey",
+     "cn": "猴子",
+     "pic": "🐒",
+     "ex": "Andy is a monkey.",
+     "exCn": "安迪是一只猴子。"
+    },
+    {
+     "en": "rabbit",
+     "cn": "兔子",
+     "pic": "🐰",
+     "ex": "I'm a rabbit.",
+     "exCn": "我是一只兔子。"
+    },
+    {
+     "en": "elephant",
+     "cn": "大象",
+     "pic": "🐘",
+     "ex": "Bobby is an elephant.",
+     "exCn": "波比是一头大象。"
+    },
+    {
+     "en": "kangaroo",
+     "cn": "袋鼠",
+     "pic": "🦘",
+     "ex": "Jump like a kangaroo.",
+     "exCn": "像袋鼠一样跳。"
+    },
+    {
+     "en": "fish",
+     "cn": "鱼",
+     "pic": "🐟",
+     "ex": "Swim like a fish.",
+     "exCn": "像鱼一样游泳。"
+    },
+    {
+     "en": "bird",
+     "cn": "鸟",
+     "pic": "🐦",
+     "ex": "Fly like a bird.",
+     "exCn": "像鸟一样飞翔。"
+    },
+    {
+     "en": "run",
+     "cn": "跑",
+     "pic": "🏃",
+     "ex": "I can run.",
+     "exCn": "我能跑。"
+    },
+    {
+     "en": "jump",
+     "cn": "跳",
+     "pic": "🤸",
+     "ex": "I can jump.",
+     "exCn": "我能跳。"
+    },
+    {
+     "en": "walk",
+     "cn": "走",
+     "pic": "🚶",
+     "ex": "I can walk.",
+     "exCn": "我能走。"
+    },
+    {
+     "en": "swim",
+     "cn": "游泳",
+     "pic": "🏊",
+     "ex": "I can swim.",
+     "exCn": "我会游泳。"
+    },
+    {
+     "en": "fly",
+     "cn": "飞",
+     "pic": "🪽",
+     "ex": "I can fly.",
+     "exCn": "我会飞。"
+    },
+    {
+     "en": "swing",
+     "cn": "荡秋千",
+     "pic": "pics/swing.svg",
+     "ex": "I can swing.",
+     "exCn": "我会荡秋千。"
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "no": "Revision 2",
+   "title": "Revision (II)",
+   "cn": "复习二",
+   "lessons": [
+    {
+     "id": "r2-game",
+     "title": "Let's play",
+     "lines": [
+      {
+       "who": "Boy",
+       "en": "I'm a bird.",
+       "cn": "我是一只鸟。"
+      },
+      {
+       "who": "Boy",
+       "en": "I can fly.",
+       "cn": "我会飞。"
+      },
+      {
+       "who": "Girl",
+       "en": "I like orange.",
+       "cn": "我喜欢橙色。"
+      },
+      {
+       "who": "Girl",
+       "en": "I like purple.",
+       "cn": "我喜欢紫色。"
+      }
+     ]
+    }
+   ],
+   "words": []
+  }
+ ]
 }

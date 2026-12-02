@@ -7,9 +7,8 @@ def slug(s):
 def audio_items(book):
     cast = book['cast']
     items = {}
-    def add(key, text, who):
-        c = cast.get(who) or cast['Teacher']
-        items[key] = (text, c['voice'], c['style'])
+    def add(key, text, who):  # key -> (英文, 声音名)
+        items[key] = (text, (cast.get(who) or cast['Teacher'])['voice'])
     for u in book['units']:
         for les in u['lessons']:
             for i, ln in enumerate(les['lines']):

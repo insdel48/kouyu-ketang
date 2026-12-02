@@ -16,3 +16,8 @@ export function unitLines(u) {
   return out;
 }
 export const cast = who => book.cast[who] || book.cast.Teacher;
+
+// 单词图片：emoji 直接显示；"pics/xxx.svg" 显示 icons/pics 里画的图（emoji 里没有的东西）
+export const picHtml = (pic, size) => pic?.startsWith('pics/')
+  ? `<img class="pimg" src="icons/${pic}" alt=""${size ? ` style="width:${size};height:${size}"` : ''}>`
+  : String(pic ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

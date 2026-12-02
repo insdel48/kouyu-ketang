@@ -24,7 +24,7 @@ onmessage = async ({ data }) => {
       postMessage({ type: 'ready' });
     } else if (data.type === 'score') {
       const s = await scorer;
-      const r = await s.score(data.audio, data.text);
+      const r = await s.score(data.audio, data.text, data.names);
       postMessage({ type: 'result', id: data.id, ...r });
     }
   } catch (e) {

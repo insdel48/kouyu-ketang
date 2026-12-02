@@ -1,5 +1,5 @@
 // 学单词五步：读（跟读打分）记（翻卡片）写（拼字母）用（填进句子）练（听音选图）
-import { book, wordKey, exKey } from './data.js';
+import { book, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import { drill, esc, icon, starsHtml, toast, onLeave } from './app.js';
@@ -64,7 +64,7 @@ function remember(box, ws) {
     }
     const w = q[0];
     box.innerHTML = `<div class="card flip" id="fc" role="button" aria-label="${back ? '再听一遍读音' : '翻开卡片'}">
-        <div class="pic">${esc(w.pic)}</div>
+        <div class="pic">${picHtml(w.pic)}</div>
         ${back ? `<div class="big en" lang="en">${esc(w.en)}</div><div class="zh">${esc(w.cn)}</div><div class="tip">${icon('speaker')} 点卡片再听一遍</div>` : `<div class="zh" style="font-size:24px">${esc(w.cn)}</div><div class="tip">英语怎么说？点卡片翻开</div>`}
       </div>
       <div class="nav" style="justify-content:center;gap:16px">${back ? `<button class="btn" id="no">${icon('redo')}还不熟</button><button class="btn main" id="yes">${icon('check')}记住了</button>` : `<button class="btn main" id="flip">翻开看看</button>`}</div>
@@ -96,7 +96,7 @@ function write(box, ws, others, u, alive) {
     }
     function draw(state) {
       let p = 0;
-      box.innerHTML = `<div class="card" style="text-align:center"><div class="pic">${esc(w.pic)}</div><div class="zh">${esc(w.cn)}</div>
+      box.innerHTML = `<div class="card" style="text-align:center"><div class="pic">${picHtml(w.pic)}</div><div class="zh">${esc(w.cn)}</div>
         <div class="slots en" lang="en">${[...target].map(c => /[a-z]/.test(c) ? `<span class="slot ${state || ''}">${esc(typed[p++]?.c || '')}</span>` : `<span class="slot gap">${c === ' ' ? '' : esc(c)}</span>`).join('')}</div>
         <button class="sbtn" id="say" style="margin:auto"><span class="c">${icon('speaker')}</span>听读音</button></div>
         <p class="tip" style="margin:0">按顺序点字母，拼出这个词</p>
@@ -150,9 +150,9 @@ function use(box, ws, others, u, alive) {
     const opts = shuffle([w, ...shuffle(pool).slice(0, 2)]);
     const parts = w.ex.split(re);
     let locked = false;
-    box.innerHTML = `<div class="card" style="text-align:center"><div class="pic">${esc(w.pic)}</div><div class="big en" lang="en">${esc(parts[0])}<span class="blank" id="bl">&nbsp;</span>${esc(parts[1] || '')}</div><div class="zh">${esc(w.exCn || '')}</div></div>
+    box.innerHTML = `<div class="card" style="text-align:center"><div class="pic">${picHtml(w.pic)}</div><div class="big en" lang="en">${esc(parts[0])}<span class="blank" id="bl">&nbsp;</span>${esc(parts[1] || '')}</div><div class="zh">${esc(w.exCn || '')}</div></div>
       <p class="tip">选一个词，填进句子里</p>
-      <div class="wgrid">${opts.map((o, k) => `<button class="wcard" data-o="${k}"><span class="p">${esc(o.pic)}</span><span class="e en">${esc(o.en)}</span><span class="c">${esc(o.cn)}</span></button>`).join('')}</div>
+      <div class="wgrid">${opts.map((o, k) => `<button class="wcard" data-o="${k}"><span class="p">${picHtml(o.pic)}</span><span class="e en">${esc(o.en)}</span><span class="c">${esc(o.cn)}</span></button>`).join('')}</div>
       <p class="tip">${i + 1} / ${qs.length}</p>`;
     box.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
       if (locked) return;
@@ -182,7 +182,7 @@ function test(box, ws, others, u, alive) {
     const opts = shuffle([w, ...pool.slice(0, 3)]);
     let tried = false, locked = false, sayTok = 0;
     box.innerHTML = `<div class="center"><button class="sbtn" id="say"><span class="c" style="width:88px;height:88px;font-size:40px">${icon('speaker')}</span>听一听，是哪一个？</button></div>
-      <div class="wgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${opts.map((o, k) => `<button class="wcard" data-o="${k}" style="padding:22px 8px"><span class="p" style="font-size:64px">${esc(o.pic)}</span></button>`).join('')}</div>
+      <div class="wgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${opts.map((o, k) => `<button class="wcard" data-o="${k}" style="padding:22px 8px"><span class="p" style="font-size:64px">${picHtml(o.pic)}</span></button>`).join('')}</div>
       <p class="tip">${i + 1} / ${qs.length}</p>`;
     async function say() {
       const tok = ++sayTok;

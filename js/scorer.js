@@ -7,6 +7,7 @@ export function words(text) {
   return text.split(/\s+/).filter(Boolean).map(show => {
     let key = show.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9']/g, '');
     if (/^\d+$/.test(key) && +key < NUM.length) key = NUM[+key];
+    if (key === 'ok') key = 'okay';
     return { show, key };
   }).filter(w => w.key);
 }
@@ -21,7 +22,7 @@ export async function makeScorer(T, id, opts) {
   const PREFIX = [50257, 50362]; // <|startoftranscript|> <|notimestamps|>（英文版模型）
 
   // audio: 16kHz 单声道 Float32Array；target: 课文原句
-  async function score(audio, target) {
+  async function score(audio, target, names = []) {
     const ws = words(target);
     const { input_features } = await proc(audio);
     // “听”的部分（编码器）最费时，只算一次，打分和听写共用
@@ -53,7 +54,7 @@ export async function makeScorer(T, id, opts) {
     // 再自由听写一遍，用来显示“我听到的是”
     const gen = await model.generate({ input_features, encoder_outputs, max_new_tokens: 48 });
     const heard = tok.batch_decode(gen, { skip_special_tokens: true })[0].trim();
-    return grade(ws.map((w, i) => ({ ...w, p: wordScores[i] })), heard);
+    return grade(ws.map((w, i) => ({ ...w, p: wordScores[i] })), heard, names);
   }
   return { score };
 }
@@ -66,7 +67,8 @@ function sound(w) {
   return out;
 }
 // 把“模型有多大把握”和“自由听写听到了什么”合起来，给每个词 0~1 的分，整句 0~100
-export function grade(ws, heard) {
+export function grade(ws, heard, names = []) {
+  const nameSet = new Set(names.map(n => n.toLowerCase()));
   const noSpeech = !heard || /^[\[(].*[\])]$/.test(heard.trim());
   const hw = noSpeech ? [] : words(heard).map(w => w.key.replace(/'/g, ''));
   let used = new Set(), matched = 0;
@@ -74,6 +76,8 @@ export function grade(ws, heard) {
     const k = w.key.replace(/'/g, '');
     let j = hw.findIndex((h, i) => !used.has(i) && h === k);
     let near = false;
+    // pencil-case 听成 pencil case、teddy 和 bear 这类：相邻两个词拼起来也算
+    if (j < 0) { const t = hw.findIndex((h, i) => !used.has(i) && !used.has(i + 1) && h + (hw[i + 1] || '') === k); if (t >= 0) { used.add(t + 1); j = t; } }
     if (j < 0) { j = hw.findIndex((h, i) => !used.has(i) && h[0] === k[0] && sound(h) === sound(k)); near = j >= 0; }
     let p = w.p;
     if (j >= 0) { used.add(j); matched++; p = Math.max(p, near ? 0.85 : 0.9); }
@@ -81,6 +85,8 @@ export function grade(ws, heard) {
     return { ...w, p };
   });
   if (!matched) out.forEach(w => (w.p *= 0.3));
+  // 人名：前后的词读出来了，就认为名字也读了（拼音名英文模型听不准，不冤枉孩子）
+  else out.forEach((w, i) => { if (nameSet.has(w.key) && (out[i - 1]?.p >= 0.5 || out[i + 1]?.p >= 0.5 || matched >= out.length / 2)) w.p = Math.max(w.p, 0.8); });
   const f = p => Math.min(1, Math.max(0, (p - 0.1) / 0.5));
   out.forEach(w => (w.level = w.p >= 0.5 ? 'good' : w.p >= 0.25 ? 'ok' : 'bad'));
   const score = Math.round(100 * out.reduce((a, w) => a + f(w.p), 0) / out.length);

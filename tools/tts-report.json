@@ -1,79 +1,2138 @@
 {
-"u1a-0": {
+"u1-story-0": {
 "ok": true,
 "score": 1.0,
-"heard": "Hello, I'm Andy.",
-"dur": 1.62,
-"text": "Hello! I'm Andy."
+"heard": "Hi, my name is Andy.",
+"dur": 1.79,
+"text": "Hi, my name is Andy.",
+"voice": "boy"
 },
-"u1a-1": {
+"u1-story-6": {
 "ok": true,
 "score": 1.0,
-"heard": "Hi, I'm Amy.",
-"dur": 1.78,
-"text": "Hi! I'm Amy."
+"heard": "Good morning, Mr. Leo.",
+"dur": 1.88,
+"text": "Good morning, Mr Leo.",
+"voice": "girl"
 },
-"u1a-2": {
+"w-pencil-case": {
 "ok": true,
 "score": 1.0,
-"heard": "Good morning, class.",
-"dur": 1.37,
-"text": "Good morning, class."
+"heard": "Pencil case.",
+"dur": 1.09,
+"text": "pencil-case",
+"voice": "teacher"
 },
-"w-bag": {
+"u1-sing-0": {
 "ok": true,
 "score": 1.0,
-"heard": "Bag.",
-"dur": 0.81,
-"text": "bag"
+"heard": "Hi. Hello.",
+"dur": 1.46,
+"text": "Hi, hello.",
+"voice": "teacher"
 },
-"x-bag": {
+"u1-sing-1": {
 "ok": true,
 "score": 1.0,
-"heard": "I have a bag.",
-"dur": 1.45,
-"text": "I have a bag."
+"heard": "What's your name?",
+"dur": 1.09,
+"text": "What's your name?",
+"voice": "teacher"
 },
-"w-pen": {
+"u1-sing-2": {
 "ok": true,
 "score": 1.0,
-"heard": "Pen.",
-"dur": 0.5,
-"text": "pen"
+"heard": "My name is Andy.",
+"dur": 1.26,
+"text": "My name is Andy.",
+"voice": "teacher"
 },
-"x-pen": {
+"u1-chant-0": {
 "ok": true,
 "score": 1.0,
-"heard": "This is my pen.",
+"heard": "Hello, Ben.",
+"dur": 0.86,
+"text": "Hello, Ben.",
+"voice": "teacher"
+},
+"u1-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Hello, Sue.",
+"dur": 0.88,
+"text": "Hello, Sue.",
+"voice": "teacher"
+},
+"u1-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Hello, Jim.",
+"dur": 0.88,
+"text": "Hello, Jim.",
+"voice": "teacher"
+},
+"u1-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "How are you?",
+"dur": 0.78,
+"text": "How are you?",
+"voice": "teacher"
+},
+"u1-chant-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Superb.",
+"dur": 0.87,
+"text": "Superb!",
+"voice": "teacher"
+},
+"u1-chant-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Good.",
+"dur": 0.56,
+"text": "Good!",
+"voice": "teacher"
+},
+"u1-chant-6": {
+"ok": false,
+"score": 0.67,
+"heard": "Okay.",
+"dur": 0.93,
+"text": "OK!",
+"voice": "teacher"
+},
+"u1-chant-7": {
+"ok": true,
+"score": 1.0,
+"heard": "Great.",
+"dur": 0.7,
+"text": "Great!",
+"voice": "teacher"
+},
+"u1-play-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Bobby.",
+"dur": 0.65,
+"text": "Bobby.",
+"voice": "man"
+},
+"u1-play-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Here, Mr. Leo.",
+"dur": 1.14,
+"text": "Here, Mr Leo.",
+"voice": "bigboy"
+},
+"u1-play-2": {
+"ok": false,
+"score": 0.75,
+"heard": "Zhao Yongshan.",
+"dur": 1.15,
+"text": "Zhou Yongxian.",
+"voice": "teacher"
+},
+"u1-play-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Here, Miss Gao.",
 "dur": 1.21,
-"text": "This is my pen."
+"text": "Here, Miss Gao.",
+"voice": "boy2"
+},
+"u1-try-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Hello. My name is Julia.",
+"dur": 2.42,
+"text": "Hello, my name is Julia.",
+"voice": "girl"
+},
+"u1-try-1": {
+"ok": true,
+"score": 0.95,
+"heard": "Hi, my name is Chen Jiamen.",
+"dur": 2.27,
+"text": "Hi, my name is Chen Jiamin.",
+"voice": "girl2"
+},
+"u1-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "What's your name?",
+"dur": 0.87,
+"text": "What's your name?",
+"voice": "boy"
+},
+"u1-story-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Koto.",
+"dur": 0.92,
+"text": "I'm Koto.",
+"voice": "boy2"
+},
+"u1-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Bobby.",
+"dur": 0.85,
+"text": "I'm Bobby.",
+"voice": "bigboy"
+},
+"u1-story-4": {
+"ok": true,
+"score": 1.0,
+"heard": "My name is Amy.",
+"dur": 1.32,
+"text": "My name is Amy.",
+"voice": "girl"
+},
+"u1-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Good morning. I'm Mr. Leo.",
+"dur": 2.55,
+"text": "Good morning. I'm Mr Leo.",
+"voice": "man"
+},
+"u2-sing-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a pencil.",
+"dur": 1.15,
+"text": "I have a pencil.",
+"voice": "teacher"
+},
+"u2-sing-1": {
+"ok": true,
+"score": 1.0,
+"heard": "It is new.",
+"dur": 1.05,
+"text": "It is new.",
+"voice": "teacher"
+},
+"u2-sing-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Here is my pencil.",
+"dur": 1.36,
+"text": "Here is my pencil.",
+"voice": "teacher"
+},
+"u2-chant-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Who took the book from Andy's bag?",
+"dur": 1.88,
+"text": "Who took the book from Andy's bag?",
+"voice": "teacher"
+},
+"u2-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Amy took the book from Andy's bag.",
+"dur": 2.19,
+"text": "Amy took the book from Andy's bag.",
+"voice": "teacher"
+},
+"u2-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Who? Me? Can't be.",
+"dur": 2.85,
+"text": "Who? Me? Can't be!",
+"voice": "girl"
+},
+"u2-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Koto took the book from Andy's bag.",
+"dur": 2.12,
+"text": "Koto took the book from Andy's bag.",
+"voice": "teacher"
+},
+"u2-move-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me your pencil case.",
+"dur": 1.52,
+"text": "Show me your pencil-case.",
+"voice": "man"
+},
+"u2-move-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me your ruler.",
+"dur": 1.18,
+"text": "Show me your ruler.",
+"voice": "man"
+},
+"u2-move-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me your eraser.",
+"dur": 1.24,
+"text": "Show me your eraser.",
+"voice": "man"
+},
+"u2-move-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Open your book.",
+"dur": 0.99,
+"text": "Open your book.",
+"voice": "man"
+},
+"u2-move-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Close your book.",
+"dur": 1.02,
+"text": "Close your book.",
+"voice": "man"
+},
+"u2-play-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book.",
+"dur": 1.25,
+"text": "I have a book.",
+"voice": "girl"
+},
+"u2-play-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book and a pencil.",
+"dur": 1.95,
+"text": "I have a book and a pencil.",
+"voice": "girl"
+},
+"u2-play-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book, a pencil, and an eraser.",
+"dur": 3.41,
+"text": "I have a book, a pencil and an eraser.",
+"voice": "girl"
+},
+"u2-play-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book, a pencil, an eraser, and a ruler.",
+"dur": 4.2,
+"text": "I have a book, a pencil, an eraser and a ruler.",
+"voice": "girl"
+},
+"u2-story-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me something new.",
+"dur": 1.15,
+"text": "Show me something new.",
+"voice": "man"
+},
+"u2-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new pencil.",
+"dur": 1.59,
+"text": "I have a new pencil.",
+"voice": "girl"
+},
+"u2-story-2": {
+"ok": true,
+"score": 0.88,
+"heard": "I have a new back.",
+"dur": 1.04,
+"text": "I have a new bag.",
+"voice": "bigboy"
+},
+"u2-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new pencil case.",
+"dur": 1.43,
+"text": "I have a new pencil-case.",
+"voice": "boy"
+},
+"u2-story-4": {
+"ok": true,
+"score": 0.86,
+"heard": "Or I have.",
+"dur": 1.12,
+"text": "Er... I have...",
+"voice": "boy2"
+},
+"u2-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new tooth.",
+"dur": 1.07,
+"text": "I have a new tooth!",
+"voice": "boy2"
+},
+"u2-story-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Me too.",
+"dur": 0.94,
+"text": "Me too!",
+"voice": "girl"
+},
+"w-pencil": {
+"ok": true,
+"score": 1.0,
+"heard": "Pencil.",
+"dur": 0.77,
+"text": "pencil",
+"voice": "teacher"
+},
+"x-pencil": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a pencil.",
+"dur": 1.16,
+"text": "I have a pencil.",
+"voice": "teacher"
+},
+"w-new": {
+"ok": true,
+"score": 1.0,
+"heard": "New.",
+"dur": 0.66,
+"text": "new",
+"voice": "teacher"
+},
+"x-new": {
+"ok": true,
+"score": 1.0,
+"heard": "It is new.",
+"dur": 0.92,
+"text": "It is new.",
+"voice": "teacher"
 },
 "w-book": {
 "ok": true,
 "score": 1.0,
 "heard": "Book.",
-"dur": 0.65,
-"text": "book"
+"dur": 0.53,
+"text": "book",
+"voice": "teacher"
 },
 "x-book": {
 "ok": true,
 "score": 1.0,
-"heard": "I have a book.",
-"dur": 1.05,
-"text": "I have a book."
+"heard": "Open your book.",
+"dur": 0.93,
+"text": "Open your book.",
+"voice": "teacher"
+},
+"w-bag": {
+"ok": true,
+"score": 1.0,
+"heard": "Bag.",
+"dur": 0.6,
+"text": "bag",
+"voice": "teacher"
+},
+"x-bag": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new bag.",
+"dur": 1.29,
+"text": "I have a new bag.",
+"voice": "teacher"
 },
 "w-ruler": {
 "ok": true,
 "score": 1.0,
 "heard": "Ruler.",
-"dur": 1.05,
-"text": "ruler"
+"dur": 0.73,
+"text": "ruler",
+"voice": "teacher"
 },
 "x-ruler": {
 "ok": true,
 "score": 1.0,
-"heard": "Here's my ruler.",
+"heard": "Show me your ruler.",
+"dur": 1.17,
+"text": "Show me your ruler.",
+"voice": "teacher"
+},
+"x-pencil-case": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me your pencil case.",
+"dur": 1.64,
+"text": "Show me your pencil-case.",
+"voice": "teacher"
+},
+"w-eraser": {
+"ok": true,
+"score": 1.0,
+"heard": "Eraser.",
+"dur": 0.87,
+"text": "eraser",
+"voice": "teacher"
+},
+"x-eraser": {
+"ok": true,
+"score": 1.0,
+"heard": "Show me your eraser.",
+"dur": 1.32,
+"text": "Show me your eraser.",
+"voice": "teacher"
+},
+"u3-sing-0": {
+"ok": true,
+"score": 1.0,
+"heard": "One little, two little, three little black cats.",
+"dur": 2.99,
+"text": "One little, two little, three little black cats.",
+"voice": "teacher"
+},
+"u3-sing-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Four little, five little, six little black cats.",
+"dur": 3.07,
+"text": "Four little, five little, six little black cats.",
+"voice": "teacher"
+},
+"u3-sing-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Seven little, eight little, nine little black cats.",
+"dur": 3.46,
+"text": "Seven little, eight little, nine little black cats.",
+"voice": "teacher"
+},
+"u3-sing-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Ten little cats in a row.",
+"dur": 1.62,
+"text": "Ten little cats in a row!",
+"voice": "teacher"
+},
+"u3-chant-0": {
+"ok": true,
+"score": 1.0,
+"heard": "One, two. Tie your shoe.",
+"dur": 1.95,
+"text": "One, two. Tie your shoe.",
+"voice": "teacher"
+},
+"u3-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Three, four. Close the door.",
+"dur": 2.25,
+"text": "Three, four. Close the door.",
+"voice": "teacher"
+},
+"u3-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Five, six, pick up sticks.",
+"dur": 2.11,
+"text": "Five, six. Pick up sticks.",
+"voice": "teacher"
+},
+"u3-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Seven, eight. Don't be late.",
+"dur": 1.8,
+"text": "Seven, eight. Don't be late.",
+"voice": "teacher"
+},
+"u3-chant-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Nine, ten. Start again.",
+"dur": 1.59,
+"text": "Nine, ten. Start again.",
+"voice": "teacher"
+},
+"u3-play-0": {
+"ok": true,
+"score": 1.0,
+"heard": "How many dogs do you have?",
+"dur": 1.69,
+"text": "How many dogs do you have?",
+"voice": "girl"
+},
+"u3-play-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I have three dogs.",
+"dur": 1.46,
+"text": "I have three dogs.",
+"voice": "boy2"
+},
+"u3-try-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have four pencils.",
+"dur": 1.48,
+"text": "I have four pencils.",
+"voice": "boy2"
+},
+"u3-story-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Look, a pencil.",
+"dur": 1.21,
+"text": "Look, a pencil!",
+"voice": "girl"
+},
+"u3-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "It's my pencil. It's new.",
+"dur": 2.07,
+"text": "It's my pencil. It's new.",
+"voice": "boy2"
+},
+"u3-story-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I have two new pencils.",
+"dur": 2.01,
+"text": "I have two new pencils.",
+"voice": "girl"
+},
+"u3-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I have three new pencils.",
+"dur": 1.79,
+"text": "I have three new pencils.",
+"voice": "boy2"
+},
+"u3-story-4": {
+"ok": true,
+"score": 1.0,
+"heard": "One, two, three, four, five, six.",
+"dur": 3.22,
+"text": "One, two, three, four, five, six.",
+"voice": "boy"
+},
+"u3-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "I have six new pencils.",
+"dur": 1.58,
+"text": "I have six new pencils.",
+"voice": "boy"
+},
+"u3-story-6": {
+"ok": true,
+"score": 1.0,
+"heard": "My pencil.",
+"dur": 1.03,
+"text": "My pencil!",
+"voice": "girl"
+},
+"u3-story-7": {
+"ok": true,
+"score": 1.0,
+"heard": "My pencils.",
+"dur": 1.12,
+"text": "My pencils!",
+"voice": "boy2"
+},
+"w-one": {
+"ok": true,
+"score": 1.0,
+"heard": "One.",
+"dur": 0.71,
+"text": "one",
+"voice": "teacher"
+},
+"x-one": {
+"ok": true,
+"score": 1.0,
+"heard": "I have one pencil.",
+"dur": 1.32,
+"text": "I have one pencil.",
+"voice": "teacher"
+},
+"w-two": {
+"ok": true,
+"score": 1.0,
+"heard": "Two.",
+"dur": 0.66,
+"text": "two",
+"voice": "teacher"
+},
+"x-two": {
+"ok": true,
+"score": 1.0,
+"heard": "I have two pencils.",
+"dur": 1.25,
+"text": "I have two pencils.",
+"voice": "teacher"
+},
+"w-three": {
+"ok": true,
+"score": 1.0,
+"heard": "Three.",
+"dur": 0.66,
+"text": "three",
+"voice": "teacher"
+},
+"x-three": {
+"ok": true,
+"score": 1.0,
+"heard": "I have three pencils.",
+"dur": 1.39,
+"text": "I have three pencils.",
+"voice": "teacher"
+},
+"w-four": {
+"ok": true,
+"score": 1.0,
+"heard": "Four.",
+"dur": 0.69,
+"text": "four",
+"voice": "teacher"
+},
+"x-four": {
+"ok": true,
+"score": 1.0,
+"heard": "I have four pencils.",
+"dur": 1.47,
+"text": "I have four pencils.",
+"voice": "teacher"
+},
+"w-five": {
+"ok": true,
+"score": 1.0,
+"heard": "Five.",
+"dur": 0.67,
+"text": "five",
+"voice": "teacher"
+},
+"x-five": {
+"ok": true,
+"score": 1.0,
+"heard": "I have five pencils.",
+"dur": 1.5,
+"text": "I have five pencils.",
+"voice": "teacher"
+},
+"w-six": {
+"ok": true,
+"score": 1.0,
+"heard": "Six.",
+"dur": 0.75,
+"text": "six",
+"voice": "teacher"
+},
+"x-six": {
+"ok": true,
+"score": 1.0,
+"heard": "I have six pencils.",
+"dur": 1.43,
+"text": "I have six pencils.",
+"voice": "teacher"
+},
+"w-seven": {
+"ok": true,
+"score": 1.0,
+"heard": "Seven.",
+"dur": 0.81,
+"text": "seven",
+"voice": "teacher"
+},
+"x-seven": {
+"ok": true,
+"score": 1.0,
+"heard": "I have seven pencils.",
+"dur": 1.5,
+"text": "I have seven pencils.",
+"voice": "teacher"
+},
+"w-eight": {
+"ok": true,
+"score": 1.0,
+"heard": "Eight.",
+"dur": 0.59,
+"text": "eight",
+"voice": "teacher"
+},
+"x-eight": {
+"ok": true,
+"score": 1.0,
+"heard": "I have eight pencils.",
+"dur": 1.47,
+"text": "I have eight pencils.",
+"voice": "teacher"
+},
+"w-nine": {
+"ok": true,
+"score": 1.0,
+"heard": "Nine.",
+"dur": 0.82,
+"text": "nine",
+"voice": "teacher"
+},
+"x-nine": {
+"ok": true,
+"score": 1.0,
+"heard": "I have nine pencils.",
+"dur": 1.42,
+"text": "I have nine pencils.",
+"voice": "teacher"
+},
+"w-ten": {
+"ok": true,
+"score": 1.0,
+"heard": "Ten.",
+"dur": 0.83,
+"text": "ten",
+"voice": "teacher"
+},
+"x-ten": {
+"ok": true,
+"score": 1.0,
+"heard": "I have ten pencils.",
+"dur": 1.35,
+"text": "I have ten pencils.",
+"voice": "teacher"
+},
+"w-dog": {
+"ok": true,
+"score": 1.0,
+"heard": "Dog.",
+"dur": 0.64,
+"text": "dog",
+"voice": "teacher"
+},
+"x-dog": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a dog.",
+"dur": 0.99,
+"text": "I have a dog.",
+"voice": "teacher"
+},
+"w-teddy-bear": {
+"ok": true,
+"score": 1.0,
+"heard": "Teddy bear.",
+"dur": 0.84,
+"text": "teddy bear",
+"voice": "teacher"
+},
+"x-teddy-bear": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a teddy bear.",
+"dur": 1.19,
+"text": "I have a teddy bear.",
+"voice": "teacher"
+},
+"w-cat": {
+"ok": true,
+"score": 1.0,
+"heard": "Cat.",
+"dur": 0.6,
+"text": "cat",
+"voice": "teacher"
+},
+"x-cat": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a cat.",
+"dur": 0.94,
+"text": "I have a cat.",
+"voice": "teacher"
+},
+"w-doll": {
+"ok": true,
+"score": 1.0,
+"heard": "Doll.",
+"dur": 0.69,
+"text": "doll",
+"voice": "teacher"
+},
+"x-doll": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a doll.",
+"dur": 1.03,
+"text": "I have a doll.",
+"voice": "teacher"
+},
+"r1-game-0": {
+"ok": true,
+"score": 1.0,
+"heard": "What's your name?",
+"dur": 1.16,
+"text": "What's your name?",
+"voice": "girl"
+},
+"r1-game-1": {
+"ok": true,
+"score": 1.0,
+"heard": "My name is Xiao Ling.",
+"dur": 1.54,
+"text": "My name is Xiaoling.",
+"voice": "boy2"
+},
+"r1-game-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new tooth.",
+"dur": 1.07,
+"text": "I have a new tooth.",
+"voice": "boy2"
+},
+"r1-game-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Me too.",
+"dur": 0.95,
+"text": "Me too.",
+"voice": "girl"
+},
+"r1-game-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I have three dolls.",
+"dur": 1.66,
+"text": "I have three dolls.",
+"voice": "girl"
+},
+"u4-sing-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Rainbow purple, rainbow blue.",
+"dur": 2.47,
+"text": "Rainbow purple, rainbow blue,",
+"voice": "teacher"
+},
+"u4-sing-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Rainbow green and yellow too.",
+"dur": 1.94,
+"text": "Rainbow green and yellow too.",
+"voice": "teacher"
+},
+"u4-sing-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Rainbow orange, rainbow red.",
+"dur": 2.44,
+"text": "Rainbow orange, rainbow red,",
+"voice": "teacher"
+},
+"u4-sing-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Rainbow smiling overhead.",
+"dur": 1.71,
+"text": "Rainbow smiling overhead.",
+"voice": "teacher"
+},
+"u4-chant-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I like pink.",
+"dur": 0.91,
+"text": "I like pink.",
+"voice": "teacher"
+},
+"u4-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I like blue.",
+"dur": 1.08,
+"text": "I like blue.",
+"voice": "teacher"
+},
+"u4-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I like black.",
+"dur": 0.96,
+"text": "I like black.",
+"voice": "teacher"
+},
+"u4-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "It's cool.",
+"dur": 0.87,
+"text": "It's cool.",
+"voice": "teacher"
+},
+"u4-move-0": {
+"ok": true,
+"score": 0.91,
+"heard": "Read up.",
+"dur": 0.78,
+"text": "Red up!",
+"voice": "man"
+},
+"u4-move-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Yellow up.",
+"dur": 0.58,
+"text": "Yellow up!",
+"voice": "man"
+},
+"u4-move-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Red down.",
+"dur": 0.94,
+"text": "Red down!",
+"voice": "man"
+},
+"u4-move-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Blue and yellow up.",
+"dur": 1.37,
+"text": "Blue and yellow up!",
+"voice": "man"
+},
+"u4-try-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Pick a number.",
+"dur": 1.09,
+"text": "Pick a number.",
+"voice": "girl"
+},
+"u4-try-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Number eight.",
+"dur": 0.85,
+"text": "Number eight.",
+"voice": "boy2"
+},
+"u4-try-2": {
+"ok": true,
+"score": 0.96,
+"heard": "What color is it?",
+"dur": 1.24,
+"text": "What colour is it?",
+"voice": "girl"
+},
+"u4-try-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Green.",
+"dur": 0.71,
+"text": "Green.",
+"voice": "boy2"
+},
+"u4-try-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Find another green card.",
+"dur": 1.57,
+"text": "Find another green card.",
+"voice": "girl"
+},
+"u4-try-5": {
+"ok": true,
+"score": 0.92,
+"heard": "Nr. Number three.",
+"dur": 1.73,
+"text": "Er... Number three.",
+"voice": "boy2"
+},
+"u4-try-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Oh, it's purple.",
+"dur": 1.89,
+"text": "Oh, it's purple.",
+"voice": "girl"
+},
+"u4-try-7": {
+"ok": true,
+"score": 1.0,
+"heard": "Number nine.",
+"dur": 1.02,
+"text": "Number nine.",
+"voice": "boy2"
+},
+"u4-try-8": {
+"ok": true,
+"score": 1.0,
+"heard": "Great! It's green.",
+"dur": 1.98,
+"text": "Great! It's green.",
+"voice": "girl"
+},
+"u4-story-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Balloons! I like the balloons.",
+"dur": 2.31,
+"text": "Balloons! I like the balloons!",
+"voice": "boy2"
+},
+"u4-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I like the green one.",
+"dur": 1.3,
+"text": "I like the green one.",
+"voice": "boy"
+},
+"u4-story-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I like the pink one.",
+"dur": 1.57,
+"text": "I like the pink one.",
+"voice": "girl"
+},
+"u4-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I like the purple one.",
+"dur": 1.21,
+"text": "I like the purple one.",
+"voice": "boy2"
+},
+"u4-story-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I like the yellow one.",
+"dur": 1.35,
+"text": "I like the yellow one.",
+"voice": "bigboy"
+},
+"u4-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "I like the yellow one too. Give it to me.",
+"dur": 2.83,
+"text": "I like the yellow one too. Give it to me.",
+"voice": "boy"
+},
+"u4-story-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Oh no! Help!",
+"dur": 1.33,
+"text": "Oh no! Help!",
+"voice": "boy"
+},
+"u4-story-7": {
+"ok": true,
+"score": 0.89,
+"heard": "Are you okay?",
+"dur": 0.97,
+"text": "Are you OK?",
+"voice": "bigboy"
+},
+"u4-story-8": {
+"ok": true,
+"score": 0.93,
+"heard": "I'm okay. Sorry, Bobby.",
+"dur": 1.89,
+"text": "I'm OK. Sorry, Bobby.",
+"voice": "boy"
+},
+"w-purple": {
+"ok": true,
+"score": 1.0,
+"heard": "Purple.",
+"dur": 0.8,
+"text": "purple",
+"voice": "teacher"
+},
+"x-purple": {
+"ok": true,
+"score": 1.0,
+"heard": "I like purple.",
+"dur": 0.93,
+"text": "I like purple.",
+"voice": "teacher"
+},
+"w-blue": {
+"ok": true,
+"score": 1.0,
+"heard": "Blue.",
+"dur": 0.68,
+"text": "blue",
+"voice": "teacher"
+},
+"x-blue": {
+"ok": true,
+"score": 1.0,
+"heard": "I like blue.",
+"dur": 1.03,
+"text": "I like blue.",
+"voice": "teacher"
+},
+"w-green": {
+"ok": true,
+"score": 1.0,
+"heard": "Green.",
+"dur": 0.58,
+"text": "green",
+"voice": "teacher"
+},
+"x-green": {
+"ok": true,
+"score": 1.0,
+"heard": "I like green.",
+"dur": 1.02,
+"text": "I like green.",
+"voice": "teacher"
+},
+"w-yellow": {
+"ok": true,
+"score": 1.0,
+"heard": "Yellow.",
+"dur": 0.75,
+"text": "yellow",
+"voice": "teacher"
+},
+"x-yellow": {
+"ok": true,
+"score": 1.0,
+"heard": "I like yellow.",
+"dur": 1.1,
+"text": "I like yellow.",
+"voice": "teacher"
+},
+"w-orange": {
+"ok": true,
+"score": 1.0,
+"heard": "Orange.",
+"dur": 0.8,
+"text": "orange",
+"voice": "teacher"
+},
+"x-orange": {
+"ok": true,
+"score": 1.0,
+"heard": "I like orange.",
+"dur": 1.18,
+"text": "I like orange.",
+"voice": "teacher"
+},
+"w-red": {
+"ok": true,
+"score": 1.0,
+"heard": "Red.",
+"dur": 0.64,
+"text": "red",
+"voice": "teacher"
+},
+"x-red": {
+"ok": true,
+"score": 1.0,
+"heard": "I like red.",
+"dur": 0.9,
+"text": "I like red.",
+"voice": "teacher"
+},
+"w-pink": {
+"ok": true,
+"score": 1.0,
+"heard": "Pink.",
+"dur": 0.62,
+"text": "pink",
+"voice": "teacher"
+},
+"x-pink": {
+"ok": true,
+"score": 1.0,
+"heard": "I like pink.",
+"dur": 0.99,
+"text": "I like pink.",
+"voice": "teacher"
+},
+"w-black": {
+"ok": true,
+"score": 1.0,
+"heard": "Black.",
+"dur": 0.62,
+"text": "black",
+"voice": "teacher"
+},
+"x-black": {
+"ok": true,
+"score": 1.0,
+"heard": "I like black.",
+"dur": 1.07,
+"text": "I like black.",
+"voice": "teacher"
+},
+"u5-sing-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a little plane?",
+"dur": 1.37,
+"text": "Do you have a little plane?",
+"voice": "teacher"
+},
+"u5-sing-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 1.12,
+"text": "Yes, I do.",
+"voice": "teacher"
+},
+"u5-sing-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a little car?",
+"dur": 1.33,
+"text": "Do you have a little car?",
+"voice": "teacher"
+},
+"u5-sing-3": {
+"ok": true,
+"score": 1.0,
+"heard": "No, I don't.",
+"dur": 1.16,
+"text": "No, I don't.",
+"voice": "teacher"
+},
+"u5-chant-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my puzzle.",
+"dur": 1.07,
+"text": "Here's my puzzle.",
+"voice": "teacher"
+},
+"u5-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my plane.",
+"dur": 1.03,
+"text": "Here's my plane.",
+"voice": "teacher"
+},
+"u5-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my doll.",
+"dur": 0.92,
+"text": "Here's my doll.",
+"voice": "teacher"
+},
+"u5-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my train.",
+"dur": 1.1,
+"text": "Here's my train.",
+"voice": "teacher"
+},
+"u5-chant-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my scooter in the rain.",
+"dur": 2.21,
+"text": "Here's my scooter, in the rain.",
+"voice": "teacher"
+},
+"u5-play-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a train.",
+"dur": 1.04,
+"text": "I have a train.",
+"voice": "boy2"
+},
+"u5-play-1": {
+"ok": true,
+"score": 1.0,
+"heard": "It's red and green.",
+"dur": 1.33,
+"text": "It's red and green.",
+"voice": "boy2"
+},
+"u5-play-2": {
+"ok": true,
+"score": 1.0,
+"heard": "It's new.",
+"dur": 0.81,
+"text": "It's new.",
+"voice": "boy2"
+},
+"u5-play-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I like my train.",
+"dur": 1.2,
+"text": "I like my train.",
+"voice": "boy2"
+},
+"u5-play-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a skipping rope.",
+"dur": 1.55,
+"text": "I have a skipping rope.",
+"voice": "girl"
+},
+"u5-play-5": {
+"ok": true,
+"score": 1.0,
+"heard": "It's red.",
+"dur": 0.8,
+"text": "It's red.",
+"voice": "girl"
+},
+"u5-play-6": {
+"ok": true,
+"score": 1.0,
+"heard": "It's new.",
+"dur": 0.98,
+"text": "It's new.",
+"voice": "girl"
+},
+"u5-play-7": {
+"ok": true,
+"score": 1.0,
+"heard": "I like my skipping rope.",
+"dur": 1.72,
+"text": "I like my skipping rope.",
+"voice": "girl"
+},
+"u5-try-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Andy, do you have a scooter?",
+"dur": 2.02,
+"text": "Andy, do you have a scooter?",
+"voice": "girl"
+},
+"u5-try-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 0.99,
+"text": "Yes, I do.",
+"voice": "boy"
+},
+"u5-try-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a plane?",
+"dur": 1.27,
+"text": "Do you have a plane?",
+"voice": "girl"
+},
+"u5-try-3": {
+"ok": true,
+"score": 1.0,
+"heard": "No, I don't.",
 "dur": 1.29,
-"text": "Here's my ruler."
+"text": "No, I don't.",
+"voice": "boy"
+},
+"u5-try-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Three kids have scooters.",
+"dur": 1.69,
+"text": "Three kids have scooters.",
+"voice": "teacher"
+},
+"u5-story-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a bag. Do you have a bag?",
+"dur": 2.43,
+"text": "I have a bag. Do you have a bag?",
+"voice": "boy"
+},
+"u5-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 1.0,
+"text": "Yes, I do.",
+"voice": "boy2"
+},
+"u5-story-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a cap. Do you have a cap?",
+"dur": 2.09,
+"text": "I have a cap. Do you have a cap?",
+"voice": "boy"
+},
+"u5-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 1.1,
+"text": "Yes, I do.",
+"voice": "boy2"
+},
+"u5-story-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a watch. Do you have a watch?",
+"dur": 2.42,
+"text": "I have a watch. Do you have a watch?",
+"voice": "boy"
+},
+"u5-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 1.05,
+"text": "Yes, I do.",
+"voice": "boy2"
+},
+"u5-story-6": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a scooter. Do you have a scooter?",
+"dur": 2.56,
+"text": "I have a scooter. Do you have a scooter?",
+"voice": "boy"
+},
+"u5-story-7": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do.",
+"dur": 1.14,
+"text": "Yes, I do.",
+"voice": "boy2"
+},
+"u5-story-8": {
+"ok": false,
+"score": 0.4,
+"heard": "Meh.",
+"dur": 0.79,
+"text": "Er...",
+"voice": "boy"
+},
+"u5-story-9": {
+"ok": true,
+"score": 1.0,
+"heard": "Haha.",
+"dur": 0.97,
+"text": "Ha ha!",
+"voice": "boy2"
+},
+"u5-story-10": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a tail. Do you have a tail?",
+"dur": 2.71,
+"text": "I have a tail! Do you have a tail?",
+"voice": "boy"
+},
+"u5-story-11": {
+"ok": true,
+"score": 1.0,
+"heard": "No, I don't.",
+"dur": 1.22,
+"text": "No, I don't.",
+"voice": "boy2"
+},
+"w-plane": {
+"ok": true,
+"score": 1.0,
+"heard": "Plane.",
+"dur": 0.6,
+"text": "plane",
+"voice": "teacher"
+},
+"x-plane": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my plane.",
+"dur": 1.03,
+"text": "Here's my plane.",
+"voice": "teacher"
+},
+"w-car": {
+"ok": true,
+"score": 1.0,
+"heard": "Car.",
+"dur": 0.67,
+"text": "car",
+"voice": "teacher"
+},
+"x-car": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a car?",
+"dur": 1.02,
+"text": "Do you have a car?",
+"voice": "teacher"
+},
+"w-puzzle": {
+"ok": true,
+"score": 1.0,
+"heard": "Puzzle.",
+"dur": 0.7,
+"text": "puzzle",
+"voice": "teacher"
+},
+"x-puzzle": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my puzzle.",
+"dur": 1.15,
+"text": "Here's my puzzle.",
+"voice": "teacher"
+},
+"w-train": {
+"ok": true,
+"score": 1.0,
+"heard": "Train.",
+"dur": 0.71,
+"text": "train",
+"voice": "teacher"
+},
+"x-train": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a train.",
+"dur": 1.01,
+"text": "I have a train.",
+"voice": "teacher"
+},
+"w-scooter": {
+"ok": true,
+"score": 1.0,
+"heard": "Scooter.",
+"dur": 0.84,
+"text": "scooter",
+"voice": "teacher"
+},
+"x-scooter": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my scooter.",
+"dur": 1.2,
+"text": "Here's my scooter.",
+"voice": "teacher"
+},
+"w-skipping-rope": {
+"ok": true,
+"score": 1.0,
+"heard": "Skipping rope.",
+"dur": 0.86,
+"text": "skipping rope",
+"voice": "teacher"
+},
+"x-skipping-rope": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a skipping rope.",
+"dur": 1.31,
+"text": "I have a skipping rope.",
+"voice": "teacher"
+},
+"u6-chant-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Lion, lion, go, go, go!",
+"dur": 3.69,
+"text": "Lion! Lion! Go! Go! Go!",
+"voice": "teacher"
+},
+"u6-chant-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Monkey, monkey, go, go, go!",
+"dur": 2.51,
+"text": "Monkey! Monkey! Go! Go! Go!",
+"voice": "teacher"
+},
+"u6-chant-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Rabbit, rabbit, go, go, go!",
+"dur": 1.82,
+"text": "Rabbit! Rabbit! Go! Go! Go!",
+"voice": "teacher"
+},
+"u6-chant-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Elephant, elephant, go, go, go!",
+"dur": 3.53,
+"text": "Elephant! Elephant! Go! Go! Go!",
+"voice": "teacher"
+},
+"u6-chant-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Kangaroo, kangaroo, go, go, go!",
+"dur": 3.65,
+"text": "Kangaroo! Kangaroo! Go! Go! Go!",
+"voice": "teacher"
+},
+"u6-sing-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Andy is a monkey.",
+"dur": 1.24,
+"text": "Andy is a monkey.",
+"voice": "teacher"
+},
+"u6-sing-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Andy can swing.",
+"dur": 1.37,
+"text": "Andy can swing.",
+"voice": "teacher"
+},
+"u6-sing-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Amy is a rabbit.",
+"dur": 1.29,
+"text": "Amy is a rabbit.",
+"voice": "teacher"
+},
+"u6-sing-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Amy can run.",
+"dur": 0.99,
+"text": "Amy can run.",
+"voice": "teacher"
+},
+"u6-sing-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Bobby is an elephant.",
+"dur": 1.71,
+"text": "Bobby is an elephant.",
+"voice": "teacher"
+},
+"u6-sing-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Bobby can walk.",
+"dur": 1.07,
+"text": "Bobby can walk.",
+"voice": "teacher"
+},
+"u6-sing-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Koto the kangaroo can jump far.",
+"dur": 2.13,
+"text": "Koto the kangaroo can jump far.",
+"voice": "teacher"
+},
+"u6-play-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Swim like a fish.",
+"dur": 1.28,
+"text": "Swim like a fish.",
+"voice": "man"
+},
+"u6-play-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Fly like a bird.",
+"dur": 1.02,
+"text": "Fly like a bird.",
+"voice": "man"
+},
+"u6-play-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Jump like a kangaroo.",
+"dur": 1.29,
+"text": "Jump like a kangaroo.",
+"voice": "man"
+},
+"u6-play-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Walk like an elephant.",
+"dur": 1.15,
+"text": "Walk like an elephant.",
+"voice": "man"
+},
+"u6-play-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Hop like a rabbit.",
+"dur": 1.44,
+"text": "Hop like a rabbit.",
+"voice": "man"
+},
+"u6-play-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Swing like a monkey.",
+"dur": 1.13,
+"text": "Swing like a monkey.",
+"voice": "man"
+},
+"u6-try-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a rabbit. I can jump.",
+"dur": 2.55,
+"text": "I'm a rabbit. I can jump.",
+"voice": "girl"
+},
+"u6-try-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a bird. I can fly.",
+"dur": 2.33,
+"text": "I'm a bird. I can fly.",
+"voice": "boy2"
+},
+"u6-try-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a fish. I can swim.",
+"dur": 2.11,
+"text": "I'm a fish. I can swim.",
+"voice": "boy2"
+},
+"u6-try-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a kangaroo. I can jump.",
+"dur": 2.66,
+"text": "I'm a kangaroo. I can jump.",
+"voice": "girl"
+},
+"u6-try-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a lion. I can run.",
+"dur": 2.2,
+"text": "I'm a lion. I can run.",
+"voice": "boy2"
+},
+"u6-story-0": {
+"ok": true,
+"score": 1.0,
+"heard": "A river.",
+"dur": 0.94,
+"text": "A river!",
+"voice": "boy"
+},
+"u6-story-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I can fly over the river.",
+"dur": 1.54,
+"text": "I can fly over the river.",
+"voice": "girl2"
+},
+"u6-story-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I can swing over the river.",
+"dur": 1.61,
+"text": "I can swing over the river.",
+"voice": "boy"
+},
+"u6-story-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I can swim across the river.",
+"dur": 1.88,
+"text": "I can swim across the river.",
+"voice": "boy2"
+},
+"u6-story-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I can walk across the river.",
+"dur": 1.93,
+"text": "I can walk across the river.",
+"voice": "bigboy"
+},
+"u6-story-5": {
+"ok": true,
+"score": 1.0,
+"heard": "What can I do?",
+"dur": 1.2,
+"text": "What can I do?",
+"voice": "girl"
+},
+"u6-story-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Let me help you, rabbit.",
+"dur": 1.21,
+"text": "Let me help you, Rabbit.",
+"voice": "bigboy"
+},
+"u6-story-7": {
+"ok": true,
+"score": 1.0,
+"heard": "Thank you, elephant.",
+"dur": 1.19,
+"text": "Thank you, Elephant.",
+"voice": "girl"
+},
+"w-lion": {
+"ok": true,
+"score": 1.0,
+"heard": "Lion.",
+"dur": 0.81,
+"text": "lion",
+"voice": "teacher"
+},
+"x-lion": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a lion.",
+"dur": 1.07,
+"text": "I'm a lion.",
+"voice": "teacher"
+},
+"w-monkey": {
+"ok": true,
+"score": 1.0,
+"heard": "Monkey.",
+"dur": 0.78,
+"text": "monkey",
+"voice": "teacher"
+},
+"x-monkey": {
+"ok": true,
+"score": 1.0,
+"heard": "Andy is a monkey.",
+"dur": 1.27,
+"text": "Andy is a monkey.",
+"voice": "teacher"
+},
+"w-rabbit": {
+"ok": true,
+"score": 1.0,
+"heard": "Rabbit.",
+"dur": 0.64,
+"text": "rabbit",
+"voice": "teacher"
+},
+"x-rabbit": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a rabbit.",
+"dur": 1.06,
+"text": "I'm a rabbit.",
+"voice": "teacher"
+},
+"w-elephant": {
+"ok": true,
+"score": 1.0,
+"heard": "Elephant.",
+"dur": 0.75,
+"text": "elephant",
+"voice": "teacher"
+},
+"x-elephant": {
+"ok": true,
+"score": 1.0,
+"heard": "Bobby is an elephant.",
+"dur": 1.56,
+"text": "Bobby is an elephant.",
+"voice": "teacher"
+},
+"w-kangaroo": {
+"ok": true,
+"score": 1.0,
+"heard": "Kangaroo.",
+"dur": 0.94,
+"text": "kangaroo",
+"voice": "teacher"
+},
+"x-kangaroo": {
+"ok": true,
+"score": 1.0,
+"heard": "Jump like a kangaroo.",
+"dur": 1.53,
+"text": "Jump like a kangaroo.",
+"voice": "teacher"
+},
+"w-fish": {
+"ok": true,
+"score": 1.0,
+"heard": "Fish.",
+"dur": 0.63,
+"text": "fish",
+"voice": "teacher"
+},
+"x-fish": {
+"ok": true,
+"score": 1.0,
+"heard": "Swim like a fish.",
+"dur": 1.39,
+"text": "Swim like a fish.",
+"voice": "teacher"
+},
+"w-bird": {
+"ok": true,
+"score": 1.0,
+"heard": "Bird.",
+"dur": 0.59,
+"text": "bird",
+"voice": "teacher"
+},
+"x-bird": {
+"ok": true,
+"score": 1.0,
+"heard": "Fly like a bird.",
+"dur": 1.22,
+"text": "Fly like a bird.",
+"voice": "teacher"
+},
+"w-run": {
+"ok": true,
+"score": 1.0,
+"heard": "Run.",
+"dur": 0.73,
+"text": "run",
+"voice": "teacher"
+},
+"x-run": {
+"ok": true,
+"score": 1.0,
+"heard": "I can run.",
+"dur": 0.8,
+"text": "I can run.",
+"voice": "teacher"
+},
+"w-jump": {
+"ok": true,
+"score": 1.0,
+"heard": "Jump.",
+"dur": 0.6,
+"text": "jump",
+"voice": "teacher"
+},
+"x-jump": {
+"ok": true,
+"score": 1.0,
+"heard": "I can jump.",
+"dur": 0.93,
+"text": "I can jump.",
+"voice": "teacher"
+},
+"w-walk": {
+"ok": true,
+"score": 1.0,
+"heard": "Walk.",
+"dur": 0.55,
+"text": "walk",
+"voice": "teacher"
+},
+"x-walk": {
+"ok": true,
+"score": 1.0,
+"heard": "I can walk.",
+"dur": 0.75,
+"text": "I can walk.",
+"voice": "teacher"
+},
+"w-swim": {
+"ok": true,
+"score": 1.0,
+"heard": "Swim.",
+"dur": 0.69,
+"text": "swim",
+"voice": "teacher"
+},
+"x-swim": {
+"ok": true,
+"score": 1.0,
+"heard": "I can swim.",
+"dur": 0.95,
+"text": "I can swim.",
+"voice": "teacher"
+},
+"w-fly": {
+"ok": true,
+"score": 1.0,
+"heard": "Fly.",
+"dur": 0.72,
+"text": "fly",
+"voice": "teacher"
+},
+"x-fly": {
+"ok": true,
+"score": 1.0,
+"heard": "I can fly.",
+"dur": 1.02,
+"text": "I can fly.",
+"voice": "teacher"
+},
+"w-swing": {
+"ok": true,
+"score": 1.0,
+"heard": "Swing.",
+"dur": 0.7,
+"text": "swing",
+"voice": "teacher"
+},
+"x-swing": {
+"ok": true,
+"score": 1.0,
+"heard": "I can swing.",
+"dur": 1.06,
+"text": "I can swing.",
+"voice": "teacher"
+},
+"r2-game-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a bird.",
+"dur": 0.93,
+"text": "I'm a bird.",
+"voice": "boy2"
+},
+"r2-game-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I can fly.",
+"dur": 0.86,
+"text": "I can fly.",
+"voice": "boy2"
+},
+"r2-game-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I like orange.",
+"dur": 1.37,
+"text": "I like orange.",
+"voice": "girl"
+},
+"r2-game-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I like purple.",
+"dur": 1.36,
+"text": "I like purple.",
+"voice": "girl"
 }
 }

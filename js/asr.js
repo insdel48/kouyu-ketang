@@ -22,8 +22,8 @@ export function load() {
   });
   return ready;
 }
-export async function score(audio, text) {
+export async function score(audio, text, names = []) {
   await load();
   const id = ++seq, a = new Float32Array(audio);
-  return new Promise((res, rej) => { wait.set(id, { res, rej }); w.postMessage({ type: 'score', id, audio: a, text }, [a.buffer]); });
+  return new Promise((res, rej) => { wait.set(id, { res, rej }); w.postMessage({ type: 'score', id, audio: a, text, names }, [a.buffer]); });
 }
