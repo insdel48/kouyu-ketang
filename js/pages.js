@@ -36,21 +36,26 @@ export function takePendingKey() {
 export const takeKeyFromText = t => { const m = String(t).match(/[#?&]k=([A-Za-z0-9_-]{40,})/); return m ? takeKey(m[1]) : Promise.resolve(null); };
 // 返回 true 装好了；false 钥匙不对；'net' 没连上网，验不了
 async function takeKey(raw) {
+  // 先记下最新要装的这一把；验的时候又来了更新的，这把的结果就作废
+  try { localStorage.setItem(P, raw); } catch {}
+  const stale = () => { try { const p = localStorage.getItem(P); return !!p && p !== raw; } catch { return false; } };
   let buf;
   try {
-    const r = await fetch('book/check.bin');
+    const r = await fetch('book/check.bin', { cache: 'no-cache' });
     if (!r.ok) throw new Error('check ' + r.status);
     buf = await r.arrayBuffer();
-  } catch { try { localStorage.setItem(P, raw); } catch {} return 'net'; }
+  } catch { return stale() ? null : 'net'; }
+  if (stale()) return null;
   try {
     const key = await importKey(raw);
     const txt = new TextDecoder().decode(await decrypt(key, buf));
     if (txt !== 'kouyu') throw new Error('bad');
+    if (stale()) return null;
     keyP = Promise.resolve(key);
     try { donePending(raw); localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这台设备记不住（无痕窗口），这次照样能看
     navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
     return true;
-  } catch { try { donePending(raw); } catch {} return false; }
+  } catch { if (stale()) return null; try { donePending(raw); } catch {} return false; }
 }
 
 // 钥匙只在内存里（这个窗口存不住）：这时不能刷新页面

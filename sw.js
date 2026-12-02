@@ -26,6 +26,8 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  // 验钥匙用的：总要最新的，不从本机拿
+  if (url.pathname.endsWith('/book/check.bin')) return;
   // 读音、课本页面（加密的）、图片、字体：先用本机的（点了马上响），同时在后台取新的，读音重新生成后下次就是新的
   if (/\/(audio|icons|fonts|book)\//.test(url.pathname)) {
     e.respondWith(caches.open(MEDIA).then(async c => {
