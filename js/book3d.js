@@ -54,7 +54,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     for (const [n, el] of pool) if (!shown.has(n)) el.style.visibility = 'hidden';
   }
   function cancel() { const r = live?.stop(); live = null; return r || { x: pos, v: 0 }; }
-  function endAlias() { if (alias) { pos = target = alias.to; alias = null; } }
+  function endAlias() { if (alias) { if (target === alias.at) pos = target = alias.to; alias = null; } }
   function settle() {
     live = null; endAlias();
     if (queued != null) { const q = queued; queued = null; pos = target; if (q !== target) { go(q); return; } }
@@ -68,8 +68,9 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     onSettle?.();
     release();
   }
+  const goal = () => alias && target === alias.at ? alias.to : target;
   const release = () => waiters.splice(0).forEach(f => f());
-  function dropDrag() { if (g) { cancelAnimationFrame(g.raf); g = null; } }
+  function dropDrag() { if (!g) return; const d = g; g = null; cancelAnimationFrame(d.raf); if (stage.hasPointerCapture(d.id)) stage.releasePointerCapture(d.id); }
   function run(to, v = 0) {
     target = to;
     dropDrag();
@@ -83,15 +84,20 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     idx = Math.max(0, Math.min(maxIdx(), idx));
     const done = new Promise(r => waiters.push(r));
     dropDrag();
-    if (alias && !instant && !reduced()) { queued = idx; return done; }  // 正在远跳：翻完这一下接着翻
-    const cur = alias ? alias.to : target;
+    if (!instant && !reduced()) {
+      if (alias && idx === alias.to) { queued = null; run(alias.at, v); return done; }
+      if (alias && idx === alias.from) { queued = null; run(idx, v); return done; }  // 远跳翻到一半又翻回来
+      if (alias || live && Math.abs(idx - target) > 2) { queued = idx; return done; }  // 正翻着要去远处：翻完这一下接着翻
+    }
+    queued = null;
+    const cur = goal();
     if (instant || reduced()) {
       cancel(); alias = null; queued = null; target = pos = idx; settle();
       if (idx !== cur) pagesAt(idx).forEach(n => animate(page(n), [{ opacity: 0 }, { opacity: 1 }], { t: 'press' }));
     } else if (Math.abs(idx - cur) > 2) {
       cancel(); pos = cur;
       const at = cur + Math.sign(idx - cur);
-      alias = { at, to: idx };
+      alias = { at, to: idx, from: cur };
       target = at;
       run(at);
     } else run(idx, v);
@@ -102,7 +108,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
   let g = null, dragged = false;
   stage.addEventListener('pointerdown', e => {
     dragged = false;
-    if (!e.isPrimary || e.button || e.target.closest('.pgbtn') || alias || !canDrag()) return;
+    if (!e.isPrimary || e.button || e.target.closest('.pgbtn') || g || !canDrag()) return;
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, still: reduced(), lx: e.clientX, lt: e.timeStamp, v: 0 };
   });
   stage.addEventListener('pointermove', e => {
@@ -112,7 +118,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
       g.on = dragged = true; g.x = g.lx = e.clientX;
       stage.setPointerCapture(e.pointerId);
-      if (!g.still) { g.base = cancel().x; g.home = target; book.classList.add('turning'); }
+      if (!g.still) { g.base = cancel().x; g.home = target; [g.lo, g.hi] = alias ? [Math.min(alias.from, alias.at), Math.max(alias.from, alias.at)] : [target - 1, target + 1]; book.classList.add('turning'); }
       return;
     }
     const dt = e.timeStamp - g.lt;
@@ -120,7 +126,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     g.lx = e.clientX; g.lt = e.timeStamp;
     if (g.still) return;
     const span = two ? 2 * pw : Math.max(pw, stage.clientWidth);
-    pos = Math.max(g.home - 1, Math.min(g.home + 1, g.base - dx / span));
+    pos = Math.max(g.lo, Math.min(g.hi, g.base - dx / span));
     if (!g.raf) g.raf = requestAnimationFrame(() => { if (g) { g.raf = 0; paint(); } });
   });
   const up = e => {
@@ -134,9 +140,9 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     const span = two ? 2 * pw : Math.max(pw, stage.clientWidth);
     // 甩了一下：往甩的方向翻；慢慢放手：拖过三成就翻
     const want = v < -0.35 ? Math.floor(pos) + 1 : v > 0.35 ? Math.ceil(pos) - 1 : Math.abs(pos - d.home) > 0.3 ? d.home + Math.sign(pos - d.home) : d.home;
-    const to = Math.max(0, d.home - 1, Math.min(maxIdx(), d.home + 1, want));
+    const to = Math.max(0, d.lo, Math.min(maxIdx(), d.hi, want));
     const pv = -v * 1000 / span;
-    if (to !== d.home) onTurn(to, pv); else run(to, pv);
+    if (to !== d.home) onTurn(real(to), pv); else run(to, pv);
   };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('lostpointercapture', up);
   // 拖过以后松手落在气泡上，不算点了气泡
@@ -145,10 +151,11 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
   return {
     idxOf, pagesAt, page,
     get two() { return two; },
-    get pages() { return pagesAt(queued ?? (alias ? alias.to : target)); },
+    get pages() { return pagesAt(queued ?? goal()); },
     get turning() { return !!live || !!g?.on; },
     get el() { return book; },
     go, run,
+    settled: () => live || queued != null ? new Promise(r => waiters.push(r)) : Promise.resolve(),
     loaded: n => pool.get(n),
     // 窗口变了：直接按新尺寸摆好，不做动画（拖窗口时要跟手）
     layout(isTwo, n) {

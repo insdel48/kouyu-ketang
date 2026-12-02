@@ -64,8 +64,9 @@ export function reader(app, start) {
   const spotEl = k => spots().find(b => b.dataset.k === k);
 
   const ro = new ResizeObserver(() => {
-    const flip = bk.layout(twoUp(), playingAll && reading || n);  // 读着的时候转屏：留在正在读的那页
-    if (flip) { n = ps()[0]; chrome(); markLive(); }
+    // 读着、跟读面板开着的时候转屏：留在那一页
+    const keep = playingAll && reading || (sheet.open && sheetSpot ? +sheetSpot.closest('.page').dataset.p : 0) || n;
+    if (bk.layout(twoUp(), keep)) { n = bk.pages[0]; chrome(); markLive(); }
     if (sheet.open) liftBook();
   });
   ro.observe(stage);
@@ -133,7 +134,7 @@ export function reader(app, start) {
     if (!keepRun) { stopAll(); hideSheet(); }
     n = spreadOf(Math.min(TOTAL, Math.max(1, to)))[0];
     chrome();
-    spread.querySelectorAll('.page.live').forEach(el => { if (!ps().includes(+el.dataset.p)) el.classList.remove('live'); });  // 正在翻走的页不再接点击
+    spread.querySelectorAll('.page.live').forEach(el => { if (!ps().includes(+el.dataset.p)) { el.classList.remove('live'); el.inert = true; } });  // 正在翻走的页不再接点击和键盘
     return bk.go(bk.idxOf(n), { instant, v });
   }
   // 书页以外跟着页码变的东西
@@ -165,7 +166,7 @@ export function reader(app, start) {
   // 面板会挡住点的那个气泡时，把书往上托到刚好露出来；面板收了书落回去
   function liftBook() {
     let up = 0;
-    const el = sheet.open && sheetKey && (sheetSpot?.isConnected && sheetSpot.dataset.k === sheetKey ? sheetSpot : spotEl(sheetKey));
+    const el = sheet.open && sheetKey && (sheetSpot?.closest('.page.live') && sheetSpot.dataset.k === sheetKey ? sheetSpot : spotEl(sheetKey));
     if (el) {
       const cur = new DOMMatrix(getComputedStyle($('#lift')).transform).m42;
       const bottom = el.getBoundingClientRect().bottom - cur;
@@ -232,8 +233,8 @@ export function reader(app, start) {
 
   /* 点读 / 跟读：点一个气泡 */
   async function onSpot(k, el) {
-    if (k.startsWith('go:')) { turnTo(+k.slice(3)); return; }
-    if (isBusy()) return;
+    if (k.startsWith('go:')) { if (el.closest('.page.live')) turnTo(+k.slice(3)); return; }
+    if (isBusy() || !el.closest('.page.live')) return;
     if (mode === 'tap' || mode === 'play') {
       stopAll(); const my = run; mark(el);
       if (await say(k) && my === run) mark(null);
@@ -248,6 +249,7 @@ export function reader(app, start) {
   /* 听整页：从这两页第一句读到最后，读到哪亮哪 */
   async function playPage() {
     stopAll(); const my = run; playingAll = true; renderOpts();
+    await bk.settled(); if (my !== run) return;  // 正翻着：翻到了再读
     let from = ps()[0];  // 从哪页起还没读
     for (;;) {
       // 中途转屏也接得上：眼前没读过的页接着读，读到哪页就保证那页在眼前

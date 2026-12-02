@@ -2,7 +2,7 @@
 import { book, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import { change, swap, fly, stopFly, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
+import { change, swap, fly, stopFly, flyRect, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
 import { drill, esc, icon, setStars, toast, onLeave } from './app.js';
 
 const STEPS = [
@@ -141,7 +141,7 @@ function write(box, ws, others, u, alive) {
     const put = (n, c) => { stopFly(slots[n].firstChild); slots[n].firstChild.textContent = c; return slots[n].firstChild; };
     // 删掉、拼错：字母回到下面的键上
     function unput() {
-      const n = typed.length - 1, x = typed.pop(), b = slots[n].firstChild, r = b.getBoundingClientRect();
+      const n = typed.length - 1, x = typed.pop(), b = slots[n].firstChild, r = flyRect(b);
       stopFly(b); b.textContent = ''; state();
       const k = keyEl(x), kr = k.getBoundingClientRect();
       if (!reduced()) animate(k, [{ transform: `translate(${r.left + r.width / 2 - kr.left - kr.width / 2}px,${r.top + r.height / 2 - kr.top - kr.height / 2}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { t: 'move', e: 'move' });

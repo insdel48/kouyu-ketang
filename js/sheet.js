@@ -20,7 +20,7 @@ export function makeSheet(el, { icon, onClose, onMove }) {
   // 拖着收：只认上边那一条（面板里的按钮照常点）
   const yNow = () => new DOMMatrix(getComputedStyle(el).transform).m42;
   el.addEventListener('pointerdown', e => {
-    if (!open || e.button || e.target.closest('button') || (body.contains(e.target) && scrolls())) return;
+    if (!open || drag || !e.isPrimary || e.button || e.target.closest('button') || (body.contains(e.target) && scrolls())) return;
     drag = { id: e.pointerId, y: e.clientY, base: 0, on: false, still: reduced(), lastY: e.clientY, lastT: e.timeStamp, v: 0 };
   });
   el.addEventListener('pointermove', e => {
@@ -49,7 +49,7 @@ export function makeSheet(el, { icon, onClose, onMove }) {
     void el.offsetHeight;  // 交回给过渡：从手指松开的位置接着走
     if (away) onClose(); else el.style.transform = '';
   };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
 
   return {
     el, body,

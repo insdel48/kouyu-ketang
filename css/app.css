@@ -132,7 +132,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 .btn.main { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #1f56c8; }
 .btn[disabled] { opacity: .35; }
 .dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.dot { width: 36px; height: 36px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font: 700 14px var(--en); color: var(--mute); }
+.dot { outline: 3px solid transparent; width: 36px; height: 36px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font: 700 14px var(--en); color: var(--mute); }
 .dot.cur { outline: 3px solid var(--sky); color: var(--ink); }
 .dot.good { background: var(--good); color: #fff; } .dot.ok { background: var(--ok); color: #fff; } .dot.bad { background: var(--bad); color: #fff; }
 
@@ -143,7 +143,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 
 /* 单词 */
 .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-.wcard { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 14px 8px; display: grid; justify-items: center; gap: 2px; }
+.wcard { outline: 4px solid transparent; background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 14px 8px; display: grid; justify-items: center; gap: 2px; }
 .wcard .p { font-size: 48px; line-height: 1.1; }
 .wcard .e { font: 700 22px var(--en); }
 .wcard .c { font-size: 14px; color: var(--mute); }
@@ -318,15 +318,13 @@ body.reading { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   :is(.btn, .rbtn, .back, .pgbtn, .role, .key, .wcard, .dot):not([disabled]):hover, .unit:has(.unit-main:hover), .sbtn:not([disabled]):hover .c, .mic:hover .c { filter: brightness(1.04) saturate(1.04); }
 }
-.wcard, .dot { outline: 4px solid transparent; }
-.dot.cur { outline: 3px solid var(--sky); }
 /* 分段按钮的滑块 */
 .seg button { position: relative; }
 .thumb { position: absolute; inset: 0; background: var(--sun); transition: clip-path var(--t-move) var(--e-move); }
 /* js/motion.js 用的几层 */
 .m-swap { position: relative; display: inline-grid; place-items: center; }
-.m-new, .m-old { display: inline-grid; place-items: center; }
-.m-old { position: absolute; left: 0; top: 0; min-width: 100%; height: 100%; pointer-events: none; white-space: nowrap; }
+.m-new { display: inline-grid; place-items: center; }
+.m-old { display: inline-grid; place-items: center; position: absolute; left: 0; top: 0; min-width: 100%; height: 100%; pointer-events: none; white-space: nowrap; }
 .m-ghost { position: absolute; pointer-events: none; }
 .m-fly { position: fixed; z-index: 30; pointer-events: none; text-align: center; will-change: transform; }
 .m-view { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }

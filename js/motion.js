@@ -93,6 +93,8 @@ export function flipY(els, mutate) {
 const flights = new Map();
 // 这一格要换字、要拿掉了：在飞的副本立刻收走
 export function stopFly(el) { flights.get(el)?.(); }
+// 这一格的字眼下在哪儿（还在飞就是飞到的位置）
+export const flyRect = el => (flights.get(el)?.ghost ?? el).getBoundingClientRect();
 export async function fly(fromRect, el) {
   stopFly(el);
   if (reduced() || !fromRect || !el?.isConnected) { enter(el); return; }
@@ -103,7 +105,7 @@ export async function fly(fromRect, el) {
   const dx = fromRect.left + fromRect.width / 2 - to.left - to.width / 2, dy = fromRect.top + fromRect.height / 2 - to.top - to.height / 2;
   const hide = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms('move') });
   const stop = () => { hide.cancel(); g.remove(); if (flights.get(el) === stop) flights.delete(el); };
-  flights.set(el, stop);
+  stop.ghost = g; flights.set(el, stop);
   await finished(animate(g, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { t: 'move', e: 'move' }));
   stop();
 }
