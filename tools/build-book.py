@@ -8,9 +8,9 @@ def lesson(id, title, *rows): return {'id': id, 'title': title, 'lines': L(*rows
 def W(en, cn, pic, ex, excn): return {'en': en, 'cn': cn, 'pic': pic, 'ex': ex, 'exCn': excn}
 
 cast = {
-  'Narrator': {'narrator': True, 'icon': '📖', 'color': '#ffe9a8', 'voice': 'teacher'},
-  'Teacher': {'narrator': True, 'icon': '📖', 'color': '#ffe9a8', 'voice': 'teacher'},
-  'Kids': {'narrator': True, 'icon': '🧒', 'color': '#d7f0c8', 'voice': 'girl'},
+  'Narrator': {'narrator': True, 'label': '一起读', 'icon': '📖', 'color': '#ffe9a8', 'voice': 'teacher'},
+  'Teacher': {'narrator': True, 'label': '老师', 'icon': '📖', 'color': '#ffe9a8', 'voice': 'teacher'},
+  'Kids': {'narrator': True, 'label': '大家', 'icon': '🧒', 'color': '#d7f0c8', 'voice': 'girl'},
   'Andy': {'icon': '🐒', 'color': '#ffd9a8', 'voice': 'boy'},
   'Koto': {'icon': '🦘', 'color': '#f5d5b8', 'voice': 'boy2'},
   'Amy': {'icon': '🐰', 'color': '#ffd1e3', 'voice': 'girl'},

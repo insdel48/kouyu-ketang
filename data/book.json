@@ -33,18 +33,21 @@
  "cast": {
   "Narrator": {
    "narrator": true,
+   "label": "一起读",
    "icon": "📖",
    "color": "#ffe9a8",
    "voice": "teacher"
   },
   "Teacher": {
    "narrator": true,
+   "label": "老师",
    "icon": "📖",
    "color": "#ffe9a8",
    "voice": "teacher"
   },
   "Kids": {
    "narrator": true,
+   "label": "大家",
    "icon": "🧒",
    "color": "#d7f0c8",
    "voice": "girl"

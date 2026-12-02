@@ -159,7 +159,7 @@ export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } =
         <button data-mask="hint" class="${mask === 'hint' ? 'on' : ''}">看开头字母</button>
         <button data-mask="none" class="${mask === 'none' ? 'on' : ''}">全部遮住</button></div></div>` : ''}
       <div class="card ${canTapCard ? 'tap' : ''}" id="card" ${canTapCard ? 'title="点一下听原声"' : ''}>
-        ${it.who ? `<div class="who">${avatar(it.who)}<span><span class="lesson">${esc(it.lesson || '')}</span><br>${esc(it.who)}</span></div>` : ''}
+        ${it.who ? `<div class="who">${avatar(it.who)}<span><span class="lesson">${esc(it.lesson || '')}</span><br>${esc(cast(it.who).label || it.who)}</span></div>` : ''}
         ${it.pic ? `<div class="pic">${picHtml(it.pic)}</div>` : ''}
         <div class="big en" id="sent" lang="en" ${it.pic ? 'style="text-align:center"' : ''}>${ws.map((w, i) => `<span class="w ${res ? res.words[i]?.level || '' : ''}">${res ? esc(w.show) : maskWord(w, i)}</span>`).join(' ')}</div>
         <div class="zh" ${it.pic ? 'style="text-align:center"' : ''}>${esc(it.cn)}</div>
