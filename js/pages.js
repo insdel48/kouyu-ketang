@@ -82,18 +82,18 @@ export function pageUrl(n) {
   if (!urls.has(n)) {
     urls.set(n, (async () => {
       const key = await getKey();
-      const load = async () => {
-        const res = await fetch(pageFile(n));
+      const load = async opt => {
+        const res = await fetch(pageFile(n), opt);
         if (!res.ok) throw new Error('page ' + n);
         const buf = await res.arrayBuffer();
         return decrypt(key, buf).catch(() => null);
       };
       let plain = await load();
-      if (!plain) {  // 本机存的是用旧钥匙加密的、或存坏了：扔掉重新下
+      if (!plain && navigator.onLine !== false) {  // 本机存的是用旧钥匙加密的、或存坏了：扔掉重新下
         for (const c of await caches.keys()) await (await caches.open(c)).delete(pageFile(n));
-        plain = await load();
-        if (!plain) throw new Error('page ' + n);
+        plain = await load({ cache: 'reload' });
       }
+      if (!plain) throw new Error('page ' + n);
       return URL.createObjectURL(new Blob([plain], { type: 'image/webp' }));
     })().catch(e => { urls.delete(n); throw e; }));
   }
