@@ -217,10 +217,10 @@ function use(box, ws, others, u, ctx) {
   function show(dir = 1) {
     if (!alive()) return;
     if (i) ctx.save({ qs, i, right });
-    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; start(); });
+    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; qs.opts = null; start(); });
     const w = qs[i], re = new RegExp(`\\b${w.en}\\b`, 'i');
     const pool = [...ws, ...others].filter(x => x !== w && x.en.toLowerCase() !== w.en.toLowerCase());
-    const opts = shuffle([w, ...shuffle(pool).slice(0, 2)]);
+    const opts = (qs.opts ??= {})[i] ??= shuffle([w, ...shuffle(pool).slice(0, 2)]);  // 换去别处再回来，还是这几个选项
     const parts = w.ex.split(re);
     let locked = false;
     change(sh.q, `<div class="card center-t"><div class="pic">${picHtml(w.pic)}</div><div class="big en" lang="en">${esc(parts[0])}<span class="blank"><b class="wait" aria-hidden="true">${esc(w.ex.match(re)[0])}</b></span>${esc(parts[1] || '')}</div><div class="zh">${esc(w.exCn || '')}</div></div>
@@ -256,10 +256,10 @@ function test(box, ws, others, u, ctx) {
   function show(dir = 1) {
     if (!alive()) return;
     if (i) ctx.save({ qs, i, right });
-    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; start(); });
+    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; qs.opts = null; start(); });
     const w = qs[i];
     const pool = shuffle([...ws, ...others].filter(x => x !== w && x.pic !== w.pic));
-    const opts = shuffle([w, ...pool.slice(0, 3)]);
+    const opts = (qs.opts ??= {})[i] ??= shuffle([w, ...pool.slice(0, 3)]);
     let tried = false, locked = false, sayTok = 0;
     // 词先占好位置、不显出来：选完再亮，格子不变高
     change(sh.q, `<div class="center"><button class="sbtn huge" id="say"><span class="c">${icon('speaker')}</span>听一听，是哪一个？</button></div>
