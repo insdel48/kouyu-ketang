@@ -88,30 +88,46 @@ const okw = grade(W('OK!', [0.3]), 'Okay!');
 if (okw.score < 90) bad(`OK 和 Okay 应算同一个词，实际 ${okw.score}`);
 if (nm0.score > 10) bad(`什么都没读时人名不能白给分，实际 ${nm0.score}`);
 
-// 样式：同一个类名只许有一处基础规则，也不许拿别处的基础类当状态类用（曾经书页的 .stage 把单词游戏挤乱、.turn 箭头样式串到气泡上）
-const cssText = fs.readFileSync('css/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-let depth = 0, top = '';  // 只看不在 @media 里的规则
-for (const block of cssText.split(/(?<=\})/)) {
-  if (/@(media|keyframes)/.test(block)) depth = 1;
-  if (!depth) top += block;
-  else if (/^\s*\}\s*$/.test(block)) depth = 0;
-}
-const base = new Map(), pairs = [];
-for (const m of top.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
-  for (const sel of m[1].split(',').map(x => x.trim())) {
-    if (/^\.[\w-]+$/.test(m[1].trim())) {  // 一条规则管好几个类的是共用样式，不算
-      if (base.has(sel)) bad(`css/app.css 里 ${sel} 有两处基础规则：换个名字或合并`); base.set(sel, 1); }
-    for (const c of sel.matchAll(/\.([\w-]+)((?:\.[\w-]+)+)/g)) pairs.push([c[0], c[2].split('.').filter(Boolean)]);
+// 样式：同一个类名只许有一处基础规则；两个各有自己样式的类不许叠在一个元素上（曾经书页的 .stage 把单词游戏挤乱、.turn 箭头样式串到气泡上）
+// 动效只有一套：时长和曲线只在 css 的 :root 里定义
+function cssProblems(css) {
+  const out = [];
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let top = '', d = 0, skip = -1;  // 同名规则只看不在 @media 里的
+  for (const [piece] of css.matchAll(/[^{}]*[{}]|[^{}]+$/g)) {
+    if (skip < 0 && /^\s*@(media|keyframes|supports)/.test(piece)) skip = d;
+    if (skip < 0) top += piece;
+    if (piece.endsWith('{')) d++;
+    if (piece.endsWith('}') && --d === skip) skip = -1;
   }
+  const single = new Set(), own = new Set(), compound = [];
+  for (const [, sels, body] of top.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const list = sels.replace(/:is\([^)]*\)|:not\([^)]*\)|:has\([^)]*\)/g, '').split(',').map(x => x.trim());
+    const onlyTransition = /^\s*transition:[^;]*;?\s*$/.test(body);
+    for (const sel of list) {
+      if (/^\.[\w-]+$/.test(sel)) {
+        if (list.length === 1) { if (single.has(sel)) out.push(`${sel} 有两处基础规则：换个名字或合并`); single.add(sel); }
+        if (!onlyTransition) own.add(sel);
+      }
+      for (const [c] of sel.matchAll(/(?:\.[\w-]+){2,}/g)) compound.push(c);
+    }
+  }
+  for (const c of new Set(compound)) {
+    const both = c.match(/\.[\w-]+/g).filter(x => own.has(x));
+    if (both.length > 1) out.push(`${c}：${both.join(' 和 ')} 各自都有一套样式，叠在一起会串：换个状态名`);
+  }
+  for (const m of css.replace(/:root \{[\s\S]*?\n\}/, '').matchAll(/(?:transition|animation)(?:-duration|-timing-function|-delay)?:([^;}]*)/g)) {
+    const v = m[1].replace(/var\([^()]*\)/g, '').replace(/\b0s\b/g, '');
+    if (/\d\s*m?s\b|cubic-bezier|\bease\b|ease-/.test(v)) out.push(`“${m[0].trim()}”自己写了时长或曲线：改用 :root 里的 --t-* / --e-*`);
+  }
+  return out;
 }
-for (const [whole, states] of pairs) for (const st of states) if (base.has('.' + st)) bad(`css/app.css 里 ${whole} 用了 .${st} 当状态，但 .${st} 自己也有一套样式，会串：换个状态名`);
-
-// 动效只有一套：时长和曲线只在 css 的 :root 里定义，animate() 只在 js/motion.js 里调
-const noRoot = cssText.replace(/:root \{[\s\S]*?\n\}/, '');
-for (const m of noRoot.matchAll(/(?:transition|animation)(?:-duration|-timing-function|-delay)?:([^;}]*)/g)) {
-  const v = m[1].replace(/var\([^)]*\)/g, '').replace(/calc\([^)]*\)+/g, '').replace(/\b0s\b/g, '');
-  if (/\d*\.?\d+m?s\b|cubic-bezier|(?<![\w-])ease(?!-in-out|-out infinite)/.test(v)) bad(`css/app.css 的“${m[0].trim()}”自己写了时长或曲线：改用 :root 里的 --t-* / --e-*`);
-}
+// 检查自己的例子：该拦的要拦住，正常写法不误报
+for (const x of ['.a { top: 0 }\n.a { left: 0 }', '.turn { top: 0 }\n.spot { top: 0 }\n.spot.turn { left: 0 }', '.turn { top: 0 }\n.spot { top: 0 }\n.turn.spot { left: 0 }', '.turn, .x { top: 0 }\n.spot { top: 0 }\n.spot.turn { left: 0 }', '.a { transition: top .2s }', '.a { animation: x var(--t-a) ease-in-out }', '.a { transition-delay: calc(var(--i) * 40ms) }'])
+  if (!cssProblems(x).length) bad(`样式检查漏了：${x}`);
+for (const x of ['.card { top: 0 }\n.card.active { left: 0 }', '.a { top: 0 }\n@media (x) { .a { left: 0 } }\n.b { top: 0 }', '.a, .b { transition: top var(--t-a) var(--e-a) }\n.a { top: 0 }', '.a { animation: spin var(--t-a) linear infinite; transition: visibility 0s var(--t-a) }'])
+  if (cssProblems(x).length) bad(`样式检查误报：${x} → ${cssProblems(x)}`);
+for (const m of cssProblems(fs.readFileSync('css/app.css', 'utf8'))) bad(`css/app.css 里 ${m}`);
 for (const f of fs.readdirSync('js')) if (f !== 'motion.js' && /\.animate\(/.test(fs.readFileSync('js/' + f, 'utf8'))) bad(`js/${f} 直接调了 animate()：改用 js/motion.js 里的 enter/exit/swap/change/pop/shake/fly/animate`);
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

@@ -64,6 +64,7 @@ export function swap(el, html, { dx = 0, dy = 0, s = 1, jump = false } = {}) {
 export function change(box, html, dir = 1) {
   const fill = () => { if (typeof html === 'string') box.innerHTML = html; else box.replaceChildren(html); };
   box._ghost?.remove();
+  for (const el of [...flights.keys()]) if (box.contains(el)) stopFly(el);
   if (!box.childNodes.length || !box.isConnected) return fill();
   // 旧内容搬到旁边一层里退场（不留在 box 里，免得查找时混在一起）
   const host = box.parentElement, ghost = document.createElement('div');
@@ -89,7 +90,11 @@ export function flipY(els, mutate) {
 }
 
 // 从一处飞到另一处（字母进格子、单词进句子）：飞的是副本，真身到位后才显出来
+const flights = new Map();
+// 这一格要换字、要拿掉了：在飞的副本立刻收走
+export function stopFly(el) { flights.get(el)?.(); }
 export async function fly(fromRect, el) {
+  stopFly(el);
   if (reduced() || !fromRect || !el?.isConnected) { enter(el); return; }
   const to = el.getBoundingClientRect(), cs = getComputedStyle(el);
   const g = document.createElement('span'); g.className = 'm-fly'; g.textContent = el.textContent; g.setAttribute('aria-hidden', 'true');
@@ -97,8 +102,10 @@ export async function fly(fromRect, el) {
   document.body.append(g);
   const dx = fromRect.left + fromRect.width / 2 - to.left - to.width / 2, dy = fromRect.top + fromRect.height / 2 - to.top - to.height / 2;
   const hide = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms('move') });
+  const stop = () => { hide.cancel(); g.remove(); if (flights.get(el) === stop) flights.delete(el); };
+  flights.set(el, stop);
   await finished(animate(g, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { t: 'move', e: 'move' }));
-  hide.cancel(); g.remove();
+  stop();
 }
 
 // 数字从 from 数到 to；减少动态效果下直接到位
@@ -121,8 +128,8 @@ export function slideThumb(group) {
   if (!th) { th = document.createElement('span'); th.className = 'thumb'; th.setAttribute('aria-hidden', 'true'); group.prepend(th); }
   const place = () => {
     const a = group.querySelector('.on'); if (!a) return;
-    th.style.width = a.offsetWidth + 'px'; th.style.height = a.offsetHeight + 'px';
-    th.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+    const W = group.clientWidth, H = group.clientHeight, l = a.offsetLeft, t = a.offsetTop;
+    th.style.clipPath = `inset(${t}px ${W - l - a.offsetWidth}px ${H - t - a.offsetHeight}px ${l}px round ${getComputedStyle(a).borderRadius})`;
   };
   if (!group._thumb) {
     th.style.transition = 'none'; place();
@@ -157,7 +164,9 @@ export function ghostView(app) {
   const y = scrollY, g = document.createElement('div');
   g.className = 'm-view'; g.inert = true; g.setAttribute('aria-hidden', 'true');
   const inner = document.createElement('div'); inner.className = 'm-view-in'; inner.style.transform = `translateY(${-y}px)`;
+  for (const el of [...flights.keys()]) if (app.contains(el)) stopFly(el);
   inner.append(...app.childNodes);
+  inner.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
   g.append(inner); document.body.append(g);
   return g;
 }

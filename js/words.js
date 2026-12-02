@@ -2,7 +2,7 @@
 import { book, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import { change, swap, fly, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
+import { change, swap, fly, stopFly, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
 import { drill, esc, icon, setStars, toast, onLeave } from './app.js';
 
 const STEPS = [
@@ -89,6 +89,7 @@ function remember(box, ws) {
       if (back || busy) return;
       back = true; fc.classList.add('turned'); fc.setAttribute('aria-label', '再听一遍读音');
       fc.querySelector('.rear').removeAttribute('aria-hidden'); fc.querySelector('.front').setAttribute('aria-hidden', 'true');
+      if (document.activeElement === $('#flip')) fc.focus();
       $('#flip').hidden = true; [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { s: 0.94 }); });
       say();
     };
@@ -137,11 +138,11 @@ function write(box, ws, others, u, alive) {
       $('#del').disabled = !typed.length || locked; $('#skip').disabled = locked;
     };
     const verdict = v => slots.forEach(s => { s.classList.toggle('good', v === 'good'); s.classList.toggle('bad', v === 'bad'); });
-    const put = (n, c) => { slots[n].firstChild.textContent = c; return slots[n].firstChild; };
+    const put = (n, c) => { stopFly(slots[n].firstChild); slots[n].firstChild.textContent = c; return slots[n].firstChild; };
     // 删掉、拼错：字母回到下面的键上
     function unput() {
       const n = typed.length - 1, x = typed.pop(), b = slots[n].firstChild, r = b.getBoundingClientRect();
-      b.textContent = ''; state();
+      stopFly(b); b.textContent = ''; state();
       const k = keyEl(x), kr = k.getBoundingClientRect();
       if (!reduced()) animate(k, [{ transform: `translate(${r.left + r.width / 2 - kr.left - kr.width / 2}px,${r.top + r.height / 2 - kr.top - kr.height / 2}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { t: 'move', e: 'move' });
     }

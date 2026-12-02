@@ -36,13 +36,13 @@ export function reader(app, start) {
   if (!MODES.some(m => m.id === mode) || mode === 'act') mode = 'tap';
   let playingAll = false;
   let cover = false, coverTold = false, slow = false, autoTurn = store.get('autoturn', false);
-  let run = 0, rec = null, playing = null, busy = false, closed = false, sheetKey = null;
+  let run = 0, rec = null, playing = null, busy = 0, reading = 0, scrub = 0, sheetSpot = null, closed = false, sheetKey = null;
   const takes = {}, hinted = new Set();
 
   app.innerHTML = `<div class="reader">
     <header class="rbar">
       <a class="rbtn back" href="#" aria-label="回到首页">${icon('back')}</a>
-      <div class="modes" role="tablist">${MODES.map(m => `<button role="tab" data-m="${m.id}">${icon(m.ic)}<span>${m.name}</span></button>`).join('')}</div>
+      <div class="modes" role="tablist">${MODES.map(m => `<button role="tab" data-m="${m.id}" aria-label="${m.name}">${icon(m.ic)}<span>${m.name}</span></button>`).join('')}</div>
       <div class="ropts" id="ropts"></div>
     </header>
     <div class="rstage" id="stage">
@@ -50,7 +50,7 @@ export function reader(app, start) {
       <div class="lift" id="lift"><div class="book" id="spread"></div></div>
       <button class="pgbtn next" id="next" aria-label="下一页">${icon('next')}</button>
     </div>
-    <footer class="rfoot"><span id="plabel" class="pill"></span><input type="range" id="slider" min="1" max="${TOTAL}" aria-label="翻到第几页"><span id="pstars"></span></footer>
+    <footer class="rfoot"><span id="plabel" class="pill"></span><input type="range" id="slider" min="1" max="${TOTAL}" aria-label="翻到第几页"><span id="pstars" class="pstars"></span></footer>
     <div class="sheet" id="sheet"></div>
   </div>`;
   const $ = s => app.querySelector(s);
@@ -64,7 +64,7 @@ export function reader(app, start) {
   const spotEl = k => spots().find(b => b.dataset.k === k);
 
   const ro = new ResizeObserver(() => {
-    const flip = bk.layout(twoUp(), n);
+    const flip = bk.layout(twoUp(), playingAll && reading || n);  // 读着的时候转屏：留在正在读的那页
     if (flip) { n = ps()[0]; chrome(); markLive(); }
     if (sheet.open) liftBook();
   });
@@ -129,9 +129,11 @@ export function reader(app, start) {
 
   // 翻到第 to 页。keepRun：读着、演着自动翻，不打断
   function turnTo(to, { keepRun = false, instant = false, v = 0 } = {}) {
+    scrub++;  // 页码条还没换好的那次作废
     if (!keepRun) { stopAll(); hideSheet(); }
     n = spreadOf(Math.min(TOTAL, Math.max(1, to)))[0];
     chrome();
+    spread.querySelectorAll('.page.live').forEach(el => { if (!ps().includes(+el.dataset.p)) el.classList.remove('live'); });  // 正在翻走的页不再接点击
     return bk.go(bk.idxOf(n), { instant, v });
   }
   // 书页以外跟着页码变的东西
@@ -154,14 +156,16 @@ export function reader(app, start) {
     setStars($('#pstars'), keys.length ? store.stars(keys.map(k => 'r:' + k)) : null, 'page' + n);
   }
   const spotKeys = a => a.flatMap(p => (pageOf(p)?.spots || []).map(spotId)).filter(id => lineInfo(id));
-  function mark(k) {
-    spread.querySelectorAll('.spot.now').forEach(b => { if (b.dataset.k !== k) b.classList.remove('now'); });
-    if (k) spotEl(k)?.classList.add('now');
+  // x：气泡本身，或句子的 key（同一句在两页上都有时，用气泡本身才不会亮错）
+  function mark(x) {
+    const el = typeof x === 'string' ? spotEl(x) : x;
+    spread.querySelectorAll('.spot.now').forEach(b => { if (b !== el) b.classList.remove('now'); });
+    el?.classList.add('now');
   }
   // 面板会挡住点的那个气泡时，把书往上托到刚好露出来；面板收了书落回去
   function liftBook() {
     let up = 0;
-    const el = sheet.open && sheetKey && spotEl(sheetKey);
+    const el = sheet.open && sheetKey && (sheetSpot?.isConnected && sheetSpot.dataset.k === sheetKey ? sheetSpot : spotEl(sheetKey));
     if (el) {
       const cur = new DOMMatrix(getComputedStyle($('#lift')).transform).m42;
       const bottom = el.getBoundingClientRect().bottom - cur;
@@ -184,10 +188,10 @@ export function reader(app, start) {
   // 顶栏右边的按钮：一个功能一个按钮，只增减变了的，不整排重画
   const OPTS = {
     pp: { tag: 'button', html: `<span class="ic"></span><span class="tx"></span>`, on: () => playingAll ? stopAll() : playPage() },
-    slow: { tag: 'button', html: `${icon('slow')}<span>慢速</span>`, on: () => { slow = !slow; sound.setRate(slow ? 0.75 : 1); renderOpts(); } },
-    auto: { tag: 'button', html: `${icon('next')}<span>自动翻页</span>`, on: () => { autoTurn = !autoTurn; store.set('autoturn', autoTurn); renderOpts(); } },
-    cov: { tag: 'button', html: `${icon('eyeOff')}<span>遮住</span>`, on: () => { cover = !cover; spots().forEach(b => b.classList.remove('open')); spread.classList.toggle('covered', cover); renderOpts(); if (cover && !coverTold) { coverTold = true; toast('字藏起来啦，点黄色块，试着背出来'); } } },
-    word: { tag: 'a', html: `${icon('abc')}<span>单词</span>` },
+    slow: { tag: 'button', name: '慢速', html: `${icon('slow')}<span>慢速</span>`, on: () => { slow = !slow; sound.setRate(slow ? 0.75 : 1); renderOpts(); } },
+    auto: { tag: 'button', name: '自动翻页', html: `${icon('next')}<span>自动翻页</span>`, on: () => { autoTurn = !autoTurn; store.set('autoturn', autoTurn); renderOpts(); } },
+    cov: { tag: 'button', name: '遮住', html: `${icon('eyeOff')}<span>遮住</span>`, on: () => { cover = !cover; spots().forEach(b => b.classList.remove('open')); spread.classList.toggle('covered', cover); renderOpts(); if (cover && !coverTold) { coverTold = true; toast('字藏起来啦，点黄色块，试着背出来'); } } },
+    word: { tag: 'a', name: '单词游戏', html: `${icon('abc')}<span>单词</span>` },
   };
   let first = true;
   function renderOpts() {
@@ -205,6 +209,7 @@ export function reader(app, start) {
       let el = box.querySelector(`:scope > [data-o="${id}"]`);
       if (!el) {
         el = document.createElement(OPTS[id].tag); el.className = 'rbtn wide'; el.dataset.o = id; el.innerHTML = OPTS[id].html;
+        if (OPTS[id].name) el.setAttribute('aria-label', OPTS[id].name);
         if (OPTS[id].on) el.onclick = OPTS[id].on;
         box.insertBefore(el, box.children[i] || null);
         if (!first) enter(el, { s: 0.9 });
@@ -216,9 +221,10 @@ export function reader(app, start) {
     first = false;
   }
 
+  const isBusy = () => busy && busy === run;  // 离开了那次跟读，它的打分不再挡着别的
   function stopAll() {
     const was = playingAll;
-    run++; playingAll = false;
+    run++; playingAll = false; reading = 0;
     if (was) renderOpts();
     sound.stop(); playing?.stop(); playing = null; rec?.stop();
     mark(null); spread.querySelectorAll('.spot.myturn').forEach(b => b.classList.remove('myturn'));
@@ -227,14 +233,14 @@ export function reader(app, start) {
   /* 点读 / 跟读：点一个气泡 */
   async function onSpot(k, el) {
     if (k.startsWith('go:')) { turnTo(+k.slice(3)); return; }
-    if (busy) return;
+    if (isBusy()) return;
     if (mode === 'tap' || mode === 'play') {
-      stopAll(); const my = run; mark(k);
+      stopAll(); const my = run; mark(el);
       if (await say(k) && my === run) mark(null);
     } else if (mode === 'read') {
-      readOne(k);
+      readOne(k, { el });
     } else if (mode === 'act') {
-      stopAll(); const my = run; mark(k);
+      stopAll(); const my = run; mark(el);
       if (await say(k) && my === run) mark(null);
     }
   }
@@ -242,27 +248,36 @@ export function reader(app, start) {
   /* 听整页：从这两页第一句读到最后，读到哪亮哪 */
   async function playPage() {
     stopAll(); const my = run; playingAll = true; renderOpts();
+    let from = ps()[0];  // 从哪页起还没读
     for (;;) {
-      for (const k of spotKeys(spreadOf(n))) {
+      // 中途转屏也接得上：眼前没读过的页接着读，读到哪页就保证那页在眼前
+      const pages = ps().filter(p => p >= from);
+      for (const p of pages) for (const [i, k] of spotKeys([p]).entries()) {
+        reading = p;
+        if (!ps().includes(p)) await turnTo(p, { keepRun: true });
         if (my !== run) return;
-        mark(k);
+        mark(bk.page(p).querySelectorAll('.spot:not(.link)')[i]);
         if (!await say(k) || my !== run) return;
         await wait(slow ? 700 : 450);
+        if (my !== run) return;
       }
-      const last = spreadOf(n).slice(-1)[0];
-      if (!autoTurn || last >= TOTAL || my !== run) break;
-      await turnTo(last + 1, { keepRun: true });
+      from = (pages.at(-1) ?? from - 1) + 1;
+      if (ps().some(p => p >= from)) continue;
+      if (!autoTurn || from > TOTAL) break;
+      reading = from;
+      await turnTo(from, { keepRun: true });
       await wait(250);
+      if (my !== run) return;
     }
-    if (my === run) { playingAll = false; mark(null); renderOpts(); }
+    playingAll = false; reading = 0; mark(null); renderOpts();
   }
 
   /* 跟读：听原声 → 叮 → 孩子读 → 打分，结果在底部大字条 */
-  async function readOne(k, { fromSheet = false } = {}) {
+  async function readOne(k, { fromSheet = false, el = spotEl(k) } = {}) {
     stopAll(); const my = run; const info = lineInfo(k);
-    const el = spotEl(k);
+    sheetSpot = el;
     openSheet(k, { state: 'listen' });
-    mark(k);
+    mark(el);
     if (!(cover && el && !el.classList.contains('open')) || fromSheet) {
       if (!await say(k) || my !== run) return;
     }
@@ -279,17 +294,18 @@ export function reader(app, start) {
     if (my !== run) return;
     if (!r.heard) { openSheet(k, { state: 'idle' }); toast('没听清，离近一点大声读吧', 3200); return; }
     takes[k] = r;
-    busy = true; openSheet(k, { state: 'busy' });
+    busy = my; openSheet(k, { state: 'busy' });
     try {
       const res = await asr.score(await to16k(r.samples, r.rate), info.en, book.names);
-      busy = false; if (my !== run || closed) return;
+      if (busy === my) busy = 0;
+      if (my !== run || closed) return;
       store.record((cover ? 'c:' : 'r:') + k, res.score);
       if (cover) store.record('r:' + k, res.score);
       el?.classList.add('open');
       sound.ding(res.score >= 60);
       refreshBadges();
       openSheet(k, { state: 'done', res });
-    } catch { busy = false; if (my !== run || closed) return; openSheet(k, { state: 'idle' }); toast(asrErrorMsg(), 4500); }
+    } catch { if (busy === my) busy = 0; if (my !== run || closed) return; openSheet(k, { state: 'idle' }); toast(asrErrorMsg(), 4500); }
   }
 
   // 只动成绩变了的那个气泡：新得的、变多的星星弹一下
@@ -319,9 +335,9 @@ export function reader(app, start) {
         <div class="sres" aria-live="polite"></div>
       </div>`, body => {
       const on = (id, p) => { const b = body.querySelector(id); b.classList.add('on'); return p.finally(() => b.classList.remove('on')); };
-      body.querySelector('#so').onclick = async () => { if (busy || rec) return; stopAll(); const my = run; mark(k); sync(k, 'idle'); if (await on('#so', say(k)) && my === run) mark(null); };
-      body.querySelector('#sy').onclick = () => { if (busy || rec || !takes[k]) return; stopAll(); sync(k, 'idle'); playing = playSamples(takes[k].samples, takes[k].rate); on('#sy', playing.ended); };
-      body.querySelector('#sm').onclick = () => { if (rec) rec.stop(); else if (!busy) readOne(k, { fromSheet: true }); };
+      body.querySelector('#so').onclick = async () => { if (isBusy() || rec) return; stopAll(); const my = run; mark(sheetSpot); sync(k, 'idle'); if (await on('#so', say(k)) && my === run) mark(null); };
+      body.querySelector('#sy').onclick = () => { if (isBusy() || rec || !takes[k]) return; stopAll(); sync(k, 'idle'); playing = playSamples(takes[k].samples, takes[k].rate); on('#sy', playing.ended); };
+      body.querySelector('#sm').onclick = () => { if (rec) rec.stop(); else if (!isBusy()) readOne(k, { fromSheet: true, el: sheetSpot?.isConnected ? sheetSpot : spotEl(k) }); };
     });
     sync(k, state, res);
     liftBook();
@@ -348,8 +364,8 @@ export function reader(app, start) {
     countTo(box.querySelector('.num'), res.score);
     enter(box.querySelector('.praise'), { dy: 6 });
   }
-  const offAsr = asr.onState(() => { if (busy && sheetKey) swap(sheet.body.querySelector('#sm .lab'), busyText(), { jump: true }); });  // 下载进度直接跳数
-  function hideSheet() { sheetKey = null; sheet.hide(); }
+  const offAsr = asr.onState(() => { if (isBusy() && sheetKey) swap(sheet.body.querySelector('#sm .lab'), busyText(), { jump: true }); });  // 下载进度直接跳数
+  function hideSheet() { sheetKey = sheetSpot = null; sheet.hide(); }
 
   /* 表演：选一段对话和角色，别人的话自动说，轮到孩子时气泡闪，录完最后连起来听 */
   function pickRole() {
@@ -424,7 +440,6 @@ export function reader(app, start) {
   $('#prev').onclick = () => step(-1);
   $('#next').onclick = () => step(1);
   // 拖页码条：页码立刻跟着变，书页等那一页解好了再换上，只换最后停的那页
-  let scrub = 0;
   slider.oninput = async () => {
     const to = +slider.value, my = ++scrub;
     const pages = spreadOf(to);

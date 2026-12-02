@@ -16,7 +16,7 @@ export function play(key) {
     const done = ok => { el.onended = el.onerror = null; res(ok); };
     pending = done;
     el.onended = end; el.onerror = end;
-    el.play().catch(end);
+    el.play().catch(() => { if (my === token) end(); });  // 已经换了下一句：迟到的失败不许动新的那句
   });
 }
 // 用于提示音：答对/答错，WebAudio 合成，不占文件

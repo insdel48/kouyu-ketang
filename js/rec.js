@@ -8,18 +8,22 @@ export function audioCtx() {
   return ctx;
 }
 
+// 同时要两次麦克风（等授权时又点了一句），合成一次申请
+let asking = null;
 async function mic() {
   if (stream && stream.active) return;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nomic');
-  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-  src = null;
+  asking ??= navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+    .then(s => { stream = s; src = null; }).finally(() => { asking = null; });
+  await asking;
 }
 
 // onLevel(0~1) 用来画音量圈；maxSec 按句子长短给
 export async function record({ maxSec = 8, onLevel } = {}) {
   const c = audioCtx();
   await mic();
-  if (!src) src = c.createMediaStreamSource(stream);
+  src ??= c.createMediaStreamSource(stream);
+  const from = src;
   const node = c.createScriptProcessor(4096, 1, 1);
   const chunks = [];
   let heard = false, quietFor = 0, total = 0, peak = 0, stopFn, done;
@@ -37,10 +41,10 @@ export async function record({ maxSec = 8, onLevel } = {}) {
     onLevel?.(Math.min(1, rms / 0.15));
     if ((heard && quietFor > 1.2) || total > maxSec) stop();
   };
-  src.connect(node); node.connect(c.destination);
+  from.connect(node); node.connect(c.destination);
   function stop() {
     if (stopFn) return; stopFn = true;
-    node.disconnect(); src.disconnect(node); node.onaudioprocess = null;
+    node.disconnect(); try { from.disconnect(node); } catch {} node.onaudioprocess = null;
     const n = chunks.reduce((a, b) => a + b.length, 0), all = new Float32Array(n);
     let o = 0; for (const ch of chunks) { all.set(ch, o); o += ch.length; }
     done({ samples: all, rate: c.sampleRate, heard: heard && peak > 0.025 });

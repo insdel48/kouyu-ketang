@@ -1,12 +1,13 @@
 // 底部面板：从底边滑上来、收回去；能按住上边往下拖着收，动到一半再拖、再开都接得上
-import { change, flipY } from './motion.js';
+import { change, flipY, reduced } from './motion.js';
 
 export function makeSheet(el, { icon, onClose, onMove }) {
   el.innerHTML = `<div class="grab" aria-hidden="true"></div><button class="rbtn x" aria-label="收起">${icon('down')}</button><div class="sbody"></div>`;
   const body = el.querySelector('.sbody'), x = el.querySelector('.x');
-  let open = false, kind = null;
+  let open = false, kind = null, drag = null;
   const scrolls = () => body.scrollHeight > body.clientHeight + 1;
   const setOpen = on => {
+    drag = null; el.classList.remove('dragging'); if (!on) el.style.transform = '';
     open = on; el.inert = !on; el.classList.toggle('open', on);
     document.body.classList.toggle('has-sheet', on);
     onMove?.();
@@ -17,23 +18,24 @@ export function makeSheet(el, { icon, onClose, onMove }) {
   x.onclick = () => onClose();
 
   // 拖着收：只认上边那一条（面板里的按钮照常点）
-  let drag = null;
   const yNow = () => new DOMMatrix(getComputedStyle(el).transform).m42;
   el.addEventListener('pointerdown', e => {
     if (!open || e.button || e.target.closest('button') || (body.contains(e.target) && scrolls())) return;
-    drag = { id: e.pointerId, y: e.clientY, base: 0, on: false, lastY: e.clientY, lastT: e.timeStamp, v: 0 };
+    drag = { id: e.pointerId, y: e.clientY, base: 0, on: false, still: reduced(), lastY: e.clientY, lastT: e.timeStamp, v: 0 };
   });
   el.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.abs(dy) < 8) return;
-      drag.on = true; drag.y = e.clientY; drag.base = yNow(); el.classList.add('dragging'); el.setPointerCapture(e.pointerId);
+      drag.on = true; drag.y = e.clientY; drag.base = yNow(); el.setPointerCapture(e.pointerId);
+      if (!drag.still) { el.style.transform = `translateY(${drag.base}px)`; el.classList.add('dragging'); }  // 正在滑也从眼前的位置接手
       return;
     }
     const dt = e.timeStamp - drag.lastT;
     if (dt > 0) drag.v = drag.v * 0.4 + ((e.clientY - drag.lastY) / dt) * 0.6;
     drag.lastY = e.clientY; drag.lastT = e.timeStamp;
+    if (drag.still) return;
     const y = drag.base + dy;
     el.style.transform = `translateY(${y > 0 ? y : y * 0.2}px)`;
   });
@@ -44,8 +46,8 @@ export function makeSheet(el, { icon, onClose, onMove }) {
     const y = d.base + e.clientY - d.y, v = e.timeStamp - d.lastT > 80 ? 0 : d.v;
     el.classList.remove('dragging');
     const away = e.type === 'pointerup' && (v > 0.5 || (v > -0.2 && y > Math.min(90, el.offsetHeight * 0.35)));
-    if (away) onClose();
-    requestAnimationFrame(() => { el.style.transform = ''; });  // 交回给过渡：从手指松开的位置接着走
+    void el.offsetHeight;  // 交回给过渡：从手指松开的位置接着走
+    if (away) onClose(); else el.style.transform = '';
   };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 
@@ -62,7 +64,7 @@ export function makeSheet(el, { icon, onClose, onMove }) {
       if (!open) setOpen(true);
     },
     hide() { if (!open) return; kind = null; setOpen(false); },
-    dispose() { ro.disconnect(); document.body.classList.remove('has-sheet'); },
+    dispose() { drag = null; ro.disconnect(); document.body.classList.remove('has-sheet'); },
     rect() { return { top: innerHeight - el.offsetHeight }; },
   };
 }

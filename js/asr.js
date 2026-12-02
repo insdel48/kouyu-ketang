@@ -18,6 +18,13 @@ export function load() {
         else { state.phase = 'error'; state.error = d.message; emit(); ready = null; rej(new Error(d.message)); }
       }
     };
+    // 打分线程自己没起来（文件没下到、浏览器不支持）：告诉所有在等的，下次再点重新来
+    w.onerror = e => {
+      const err = new Error(e.message || 'worker');
+      w.terminate(); ready = null;
+      wait.forEach(x => x.rej(err)); wait.clear();
+      state.phase = 'error'; state.error = err.message; emit(); rej(err);
+    };
     w.postMessage({ type: 'load' });
   });
   return ready;

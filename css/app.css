@@ -27,8 +27,8 @@ TYPE   英文用 Andika（为初学认字设计的字体，a、g 是单层写法
   --r: 22px;
   /* 动效语言（js/motion.js 读同一份；tools/check.mjs 拦住别处自己写时长和曲线）
      press 按下、变色；swap 原地换内容、出现消失；move 从一处到另一处；pop 拿到星星、徽章；count 分数往上数；loop 等待转圈；beat 提醒“轮到你” */
-  --t-press: 120ms; --t-swap: 200ms; --t-move: 320ms; --t-pop: 420ms; --t-count: 600ms; --t-loop: 900ms; --t-beat: 1300ms;
-  --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1); --e-move: cubic-bezier(.32, .72, 0, 1); --e-pop: cubic-bezier(.34, 1.4, .64, 1);
+  --t-press: 120ms; --t-swap: 200ms; --t-move: 320ms; --t-pop: 420ms; --t-count: 600ms; --t-loop: 900ms; --t-beat: 1300ms; --t-step: 40ms;
+  --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1); --e-move: cubic-bezier(.32, .72, 0, 1); --e-pop: cubic-bezier(.34, 1.4, .64, 1); --e-beat: ease-in-out;
   --shadow: 0 2px 0 light-dark(#f1dfb0, #0d1124), 0 8px 24px light-dark(#e9d39a55, #0005);
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -87,13 +87,13 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 
 /* 句子卡 */
 .vstack, .drill { display: grid; gap: 16px; }
-#v { margin-top: 8px; }
+.vstack.top { margin-top: 8px; }
 .card { background: var(--card); border-radius: 28px; padding: clamp(18px, 4vw, 32px); box-shadow: var(--shadow); }
 .card.tap { cursor: pointer; }
 .who { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 15px; }
 .ava { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex: none; }
 .big { font: 700 clamp(28px, 6vw, 44px)/1.3 var(--en); margin: 14px 0 6px; text-wrap: balance; }
-.big .w { display: inline-block; border-radius: 10px; padding: 0 3px; transition: color var(--t-move) var(--e-out), background-color var(--t-move) var(--e-out); transition-delay: calc(var(--i, 0) * 40ms); }
+.big .w { display: inline-block; border-radius: 10px; padding: 0 3px; transition: color var(--t-move) var(--e-out), background-color var(--t-move) var(--e-out); transition-delay: calc(var(--i, 0) * var(--t-step)); }
 .center-t { text-align: center; }
 .big .w.good { color: var(--good); }
 .big .w.ok { color: var(--ok); background: light-dark(#fff1d6, #3a2e1a); }
@@ -108,7 +108,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 .mic { position: relative; display: grid; justify-items: center; gap: 8px; font-weight: 700; }
 .mic .c { width: 96px; height: 96px; border-radius: 50%; background: var(--coral); color: #fff; display: grid; place-items: center; font-size: 40px; box-shadow: 0 6px 0 #c94a22, 0 10px 24px #ff6a3d66; }
 .mic .ring { position: absolute; top: 0; left: 50%; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; border: 5px solid var(--coral); opacity: 0; transform: scale(var(--lv, 1)); pointer-events: none; transition: transform var(--t-press) linear, opacity var(--t-swap) var(--e-out); }
-.mic.guide .c { animation: pulse var(--t-beat) ease-in-out infinite; }
+.mic.guide .c { animation: pulse var(--t-beat) var(--e-beat) infinite; }
 .mic.rec .c { background: #e03131; box-shadow: 0 6px 0 #9e1c1c; }
 .mic.rec .ring { opacity: .5; }
 .mic.busy .c { background: var(--mute); box-shadow: none; }
@@ -237,7 +237,7 @@ body.reading { overflow: hidden; }
 .spot:active::after { opacity: .6; transition-duration: 0s; }
 .spot.link { border-radius: 10px; }
 .spot.link::after { background: #3a7bff22; box-shadow: none; }
-.spot.myturn::after { opacity: 1; background: none; box-shadow: 0 0 0 4px var(--coral); animation: ripple var(--t-beat) ease-out infinite; }
+.spot.myturn::after { opacity: 1; background: none; box-shadow: 0 0 0 4px var(--coral); animation: ripple var(--t-beat) var(--e-out) infinite; }
 @keyframes ripple { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.12); } }
 .spot .mask { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: repeating-linear-gradient(45deg, #ffe08a, #ffe08a 10px, #ffd25e 10px, #ffd25e 20px); color: #7a5a00; font-size: clamp(14px, 2.4vw, 26px); opacity: 0; transform: scale(.94); pointer-events: none; transition: opacity var(--t-swap) var(--e-out), transform var(--t-swap) var(--e-out); }
 .covered .spot:not(.word):not(.link):not(.open) .mask { opacity: 1; transform: none; }
@@ -248,7 +248,7 @@ body.reading { overflow: hidden; }
 .rfoot { position: relative; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 6px 14px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); }
 .rfoot input[type=range] { flex: 1; accent-color: var(--coral); height: 32px; }
 .rfoot .pill { min-width: 6.6em; text-align: center; font-variant-numeric: tabular-nums; }
-#pstars { min-width: 58px; text-align: right; }
+.pstars { min-width: 58px; text-align: right; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; width: min(760px, 100%); z-index: 10; background: var(--card); border-radius: 26px 26px 0 0; box-shadow: 0 -6px 40px #0004; padding: 18px 18px calc(16px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; visibility: hidden; transform: translateY(calc(100% + 40px)); transition: transform var(--t-move) var(--e-move), visibility 0s var(--t-move); }
 .sheet.open { visibility: visible; transform: none; transition: transform var(--t-move) var(--e-move), visibility 0s; }
 .sheet.dragging { transition: none; }
@@ -302,7 +302,7 @@ body.reading { overflow: hidden; }
   .sbtns { grid-column: 1; }
   .sres { min-height: 92px; align-content: center; }
 }
-@media (max-width: 360px) { .modes button .i, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
+@media (max-width: 360px) and (min-height: 601px) { .modes button .i, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
 @media (max-width: 900px) and (max-height: 600px) { .rbtn.wide > span:not(.ic), .modes button span { display: none; } .rbtn.wide { padding: 0 10px; } }
 @media (orientation: landscape) and (max-height: 600px) {
   .rbar { padding: 4px 8px; } .rbtn, .modes button { height: 40px; min-height: 40px; }
@@ -322,19 +322,17 @@ body.reading { overflow: hidden; }
 .dot.cur { outline: 3px solid var(--sky); }
 /* 分段按钮的滑块 */
 .seg button { position: relative; }
-.thumb { position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--sun); transition: transform var(--t-move) var(--e-move), width var(--t-move) var(--e-move); }
-.seg .thumb { border-radius: 99px; }
+.thumb { position: absolute; inset: 0; background: var(--sun); transition: clip-path var(--t-move) var(--e-move); }
 /* js/motion.js 用的几层 */
-.m-swap { display: inline-grid; place-items: center; }
-.m-swap > .m-new, .m-swap > .m-old { grid-area: 1 / 1; }
+.m-swap { position: relative; display: inline-grid; place-items: center; }
 .m-new, .m-old { display: inline-grid; place-items: center; }
-.m-old { pointer-events: none; white-space: nowrap; }
+.m-old { position: absolute; left: 0; top: 0; min-width: 100%; height: 100%; pointer-events: none; white-space: nowrap; }
 .m-ghost { position: absolute; pointer-events: none; }
 .m-fly { position: fixed; z-index: 30; pointer-events: none; text-align: center; will-change: transform; }
 .m-view { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
 .m-view-in { min-height: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color, outline-color, visibility !important; transition-delay: 0s !important; animation: none !important; }
-  .mic.busy .c .m-new svg, .mic.guide .c, .spot.myturn::after { animation: breathe var(--t-beat) ease-in-out infinite alternate !important; }
+  .mic.busy .c .m-new svg, .mic.guide .c, .spot.myturn::after { animation: breathe var(--t-beat) var(--e-beat) infinite alternate !important; }
 }
 @keyframes breathe { from { opacity: 1; } to { opacity: .55; } }

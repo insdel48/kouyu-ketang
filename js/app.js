@@ -328,7 +328,6 @@ export function drill(root, items, { prefix = 'r:', start = 0 } = {}) {
     const m = $$('#miss'); if (m) m.onclick = () => go(keys.findIndex(k => store.best(k) == null));
   }
   const dispose = () => { closed = true; rec?.stop(); stopAll(); offAsr(); };
-  onLeave(dispose);
   root.innerHTML = frame(); bindFrame(); card(0); playOrig(true);
   return dispose;
 }
@@ -378,7 +377,7 @@ function bar(title, sub, backTo) {
 
 // 单词游戏（读记写用练），从书页或首页进入，返回回到这个单元的书页
 function wordsPage(u, step) {
-  app.innerHTML = `${bar('单词游戏', u.no + ' · ' + u.title, hasKey() ? '#p' + store.get('page', u.pages[0]) : '#')}<main class="wrap"><div id="v" class="vstack"></div></main>`;
+  app.innerHTML = `${bar('单词游戏', u.no + ' · ' + u.title, hasKey() ? '#p' + store.get('page', u.pages[0]) : '#')}<main class="wrap"><div id="v" class="vstack top"></div></main>`;
   app.querySelector('.bar .wrap').append(asrPill());
   app.querySelector('main').prepend(asrBanner());
   asr.load().catch(() => {});
