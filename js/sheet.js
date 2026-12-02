@@ -25,6 +25,7 @@ export function makeSheet(el, { icon, onClose, onMove }) {
   });
   el.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.on && !e.buttons) { drag = null; return; }  // 鼠标在别处松开了
     const dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.abs(dy) < 8) return;

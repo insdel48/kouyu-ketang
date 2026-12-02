@@ -30,7 +30,9 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
   };
   function paint() {
     const m = maxIdx(), over = pos < 0 ? pos : pos > m ? pos - m : 0;
-    const p = Math.max(0, Math.min(m, pos)), k = alias ? Math.floor(pos) : Math.min(Math.floor(p), m), d = (alias ? pos : p) - k;
+    // 远跳途中只在起点和终点之间画，甩得再快也不露出中间的页
+    const p = alias ? Math.max(Math.min(alias.from, alias.at), Math.min(Math.max(alias.from, alias.at), pos)) : Math.max(0, Math.min(m, pos));
+    const k = Math.min(Math.floor(p), m), d = p - k;
     const A = pagesAt(real(k)), B = d > 0 ? pagesAt(real(k + 1)) : [];
     const f = Math.acos(1 - 2 * Math.min(1, Math.max(0, d))) / Math.PI;  // 让书页边缘正好在手指下面
     const s = shiftOf(real(k)) + (shiftOf(real(k + 1)) - shiftOf(real(k))) * d;
@@ -113,6 +115,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
   });
   stage.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
+    if (!g.on && !e.buttons) { g = null; return; }  // 鼠标在别处松开了
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.on) {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
@@ -155,7 +158,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     get turning() { return !!live || !!g?.on; },
     get el() { return book; },
     go, run,
-    settled: () => live || queued != null ? new Promise(r => waiters.push(r)) : Promise.resolve(),
+    settled: () => live || queued != null || g?.on ? new Promise(r => waiters.push(r)) : Promise.resolve(),
     loaded: n => pool.get(n),
     // 窗口变了：直接按新尺寸摆好，不做动画（拖窗口时要跟手）
     layout(isTwo, n) {

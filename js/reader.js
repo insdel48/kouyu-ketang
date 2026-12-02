@@ -373,7 +373,7 @@ export function reader(app, start) {
   function pickRole() {
     stopAll();
     const ds = dialogs();
-    sheetKey = null;
+    sheetKey = sheetSpot = null;
     sheet.show('roles:' + n, `${ds.map((d, i) => `<div class="role-row"><span class="lesson en">${esc(d.les.title)}</span>
         <div class="roles">${d.who.map(w => `<button class="role" data-d="${i}" data-w="${esc(w)}">${avatar(w)}<span class="en">${esc(w)}</span></button>`).join('')}</div></div>`).join('')}
       <p class="tip">选一个角色，听到“叮”就轮到你说</p>`,
@@ -394,7 +394,7 @@ export function reader(app, start) {
     const status = t => swap(sheet.body.querySelector('.say'), t, { dy: 6 });
     const tools = on => { const g = sheet.body.querySelector('.act-go'); if (g.hidden === !on) return; g.hidden = !on; if (on) [...g.children].forEach((x, i) => enter(x, { dy: 8, delay: i * 40 })); };
     tools(false);
-    const focus = sid => { mark(sid); sheetKey = sid; liftBook(); };
+    const focus = sid => { mark(sid); sheetKey = sid; sheetSpot = spotEl(sid) || null; liftBook(); };
     for (let j = 0; j < lines.length; j++) {
       const ln = lines[j];
       if (my !== run) return;
@@ -429,7 +429,7 @@ export function reader(app, start) {
       if (my !== run) return;
       const pg = pageWith(ln.k);
       if (pg && !ps().includes(pg)) { await turnTo(pg, { keepRun: true }); await wait(150); if (my !== run) return; }
-      const sid = spotOf(ln.k); mark(sid); sheetKey = sid; liftBook();
+      const sid = spotOf(ln.k); mark(sid); sheetKey = sid; sheetSpot = spotEl(sid) || null; liftBook();
       if (ln.who === me && mine[ln.k]) { playing = playSamples(mine[ln.k].samples, mine[ln.k].rate); await playing.ended; if (my !== run) return; playing = null; }
       else if (!await sound.play(ln.k)) return;
       await wait(300);
