@@ -46,6 +46,7 @@ const shown = new WeakMap();
 // 换一小段内容（文字、图标）：旧的原地淡出，新的淡入；内容没变就不动
 export function swap(el, html, { dx = 0, dy = 0, s = 1, jump = false } = {}) {
   if (!el || shown.get(el) === html) return;
+  if (!shown.has(el) && (el.innerHTML === html || el.textContent === html)) { shown.set(el, html); return; }  // 本来就是这些，不动
   const first = !shown.has(el) && !el.childNodes.length;
   shown.set(el, html);
   el.querySelectorAll(':scope > .m-old').forEach(x => x.remove());
@@ -69,14 +70,33 @@ export function change(box, html, dir = 1) {
   // 旧内容搬到旁边一层里退场（不留在 box 里，免得查找时混在一起）
   const host = box.parentElement, ghost = document.createElement('div');
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-  ghost.className = 'm-ghost ' + box.className; ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
-  Object.assign(ghost.style, { left: box.offsetLeft + 'px', top: box.offsetTop + 'px', width: box.offsetWidth + 'px' });
-  ghost.append(...box.childNodes);
-  ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  fill();
+  ghost.className = 'm-ghost ' + box.className; ghost.style.margin = 0; ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+  const a = box.getBoundingClientRect(), b = host.getBoundingClientRect();
+  Object.assign(ghost.style, { left: a.left - b.left - host.clientLeft + 'px', top: a.top - b.top - host.clientTop + host.scrollTop + 'px', width: a.width + 'px' });
+  // 还在进场就又换了：从眼前的样子退，不闪回
+  const kid = box.firstElementChild, cs = kid && kid.getAnimations().length ? getComputedStyle(kid) : null;
+  if (cs) ghost.style.opacity = cs.opacity;
+  // 后面的东西跟着高度变化滑过去
+  const after = []; for (let x = box.nextElementSibling; x; x = x.nextElementSibling) if (!x.classList.contains('m-ghost')) after.push(x);
+  const swapIn = () => {
+    ghost.append(...box.childNodes);
+    ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    fill();
+  };
+  if (after.length) flipY(after, swapIn); else swapIn();
   host.append(ghost); box._ghost = ghost;
   exit(ghost, { dx: -24 * dir });
   [...box.children].forEach(k => enter(k, { dx: 24 * dir, t: dir ? 'move' : 'swap' }));
+}
+
+// 一排东西里增减了几个：留下的滑到新位置
+export function flipX(els, mutate) {
+  const before = els.map(x => x.getBoundingClientRect().left);
+  mutate();
+  els.forEach((x, i) => {
+    const d = x.isConnected ? before[i] - x.getBoundingClientRect().left : 0;
+    if (Math.abs(d) > 1) animate(x, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], { t: 'swap', e: 'move' });
+  });
 }
 
 // 内容高度变了：让 el 从原来的位置滑到新位置（只动 transform，不逐帧重排）
@@ -95,7 +115,7 @@ const flights = new Map();
 export function stopFly(el) { flights.get(el)?.(); }
 // 这一格的字眼下在哪儿（还在飞就是飞到的位置）
 export const flyRect = el => (flights.get(el)?.ghost ?? el).getBoundingClientRect();
-export async function fly(fromRect, el) {
+export async function fly(fromRect, el, size = parseFloat(getComputedStyle(el).fontSize)) {
   stopFly(el);
   if (reduced() || !fromRect || !el?.isConnected) { enter(el); return; }
   const to = el.getBoundingClientRect(), cs = getComputedStyle(el);
@@ -103,20 +123,24 @@ export async function fly(fromRect, el) {
   Object.assign(g.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px', font: cs.font, lineHeight: to.height + 'px', color: cs.color });
   document.body.append(g);
   const dx = fromRect.left + fromRect.width / 2 - to.left - to.width / 2, dy = fromRect.top + fromRect.height / 2 - to.top - to.height / 2;
-  const hide = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms('move') });
+  const hide = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms('move'), fill: 'forwards' });
+  const k = Math.min(1.6, Math.max(0.4, size / parseFloat(cs.fontSize)));  // 从小字长成大字
   const stop = () => { hide.cancel(); g.remove(); if (flights.get(el) === stop) flights.delete(el); };
   stop.ghost = g; flights.set(el, stop);
-  await finished(animate(g, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { t: 'move', e: 'move' }));
+  await finished(animate(g, [{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: 'none' }], { t: 'move', e: 'move' }));
   stop();
 }
 
+const counts = new WeakMap();
 // 数字从 from 数到 to；减少动态效果下直接到位
 export function countTo(el, to, from = 0) {
+  const my = counts.set(el, (counts.get(el) || 0) + 1).get(el);  // 又来了新的数，旧的不再走
+  if (Math.abs(to - from) < 4 && from) { el.textContent = to; if (to !== from) pop(el); return; }
   if (reduced() || from === to || !el.isConnected) { el.textContent = to; return; }
   const t0 = performance.now(), d = ms('count');
   el.textContent = from;
   const step = now => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || counts.get(el) !== my) return;
     const k = Math.min(1, (now - t0) / d);
     el.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
     if (k < 1) requestAnimationFrame(step);
@@ -134,10 +158,10 @@ export function slideThumb(group) {
     th.style.clipPath = `inset(${t}px ${W - l - a.offsetWidth}px ${H - t - a.offsetHeight}px ${l}px round ${getComputedStyle(a).borderRadius})`;
   };
   if (!group._thumb) {
-    th.style.transition = 'none'; place();
-    group._thumb = new ResizeObserver(() => { th.style.transition = 'none'; place(); requestAnimationFrame(() => { th.style.transition = ''; }); });
+    th.style.transition = 'none'; place(); void th.offsetWidth;
+    group._thumb = new ResizeObserver(() => { th.style.transition = 'none'; place(); void th.offsetWidth; th.style.transition = ''; });
     group._thumb.observe(group);
-    requestAnimationFrame(() => { th.style.transition = ''; });
+    th.style.transition = '';
   } else place();
 }
 

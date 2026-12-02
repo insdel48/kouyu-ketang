@@ -28,15 +28,21 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     el.style.transform = tf; el.style.zIndex = z; el.style.visibility = 'visible';
     el._shade.style.opacity = shade;
   };
+  // 翻过一面手指要走多远：两页时从书边到书边；一页时书页走多远手指就走多远
+  const span = () => two ? 2 * pw : (stage.clientWidth + pw) / 2 + 24;
+  // 两页时书页边缘要正好在手指下面：翻过的角度和手指走的距离互相换算（一页时就是一比一）
+  const toAngle = x => { if (!two) return x; const k = Math.floor(x); return k + Math.acos(1 - 2 * (x - k)) / Math.PI; };
+  const toFinger = p => { if (!two) return p; const k = Math.floor(p); return k + (1 - Math.cos((p - k) * Math.PI)) / 2; };
+  const rubber = o => 0.22 * o / (0.5 + Math.abs(o));  // 到头了：越拉越拉不动
   function paint() {
     const m = maxIdx(), over = pos < 0 ? pos : pos > m ? pos - m : 0;
     // 远跳途中只在起点和终点之间画，甩得再快也不露出中间的页
     const p = alias ? Math.max(Math.min(alias.from, alias.at), Math.min(Math.max(alias.from, alias.at), pos)) : Math.max(0, Math.min(m, pos));
     const k = Math.min(Math.floor(p), m), d = p - k;
     const A = pagesAt(real(k)), B = d > 0 ? pagesAt(real(k + 1)) : [];
-    const f = Math.acos(1 - 2 * Math.min(1, Math.max(0, d))) / Math.PI;  // 让书页边缘正好在手指下面
+    const f = d;
     const s = shiftOf(real(k)) + (shiftOf(real(k + 1)) - shiftOf(real(k))) * d;
-    book.style.transform = `translateX(${s - over * pw * 0.35}px)`;
+    book.style.transform = `translateX(${s - rubber(over) * pw}px)`;
     const shown = new Set();
     const use = (n, ...a) => { shown.add(n); set(page(n), ...a); };
     if (d <= 0) A.forEach(n => use(n, 'none', 1, 0));
@@ -49,8 +55,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
       if (f < 0.5 && aR) use(aR, per + `rotateY(${-180 * f}deg)`, 3, lift);
       if (f >= 0.5 && bL) use(bL, per + `rotateY(${180 * (1 - f)}deg)`, 3, lift);
     } else {
-      const dist = (stage.clientWidth + pw) / 2 + 24;
-      A.forEach(n => use(n, `translateX(${-d * dist}px)`, 3, 0));
+      A.forEach(n => use(n, `translateX(${-d * span()}px)`, 3, 0));
       B.forEach(n => use(n, 'none', 1, (1 - d) * 0.18));
     }
     for (const [n, el] of pool) if (!shown.has(n)) el.style.visibility = 'hidden';
@@ -95,7 +100,7 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     const cur = goal();
     if (instant || reduced()) {
       cancel(); alias = null; queued = null; target = pos = idx; settle();
-      if (idx !== cur) pagesAt(idx).forEach(n => animate(page(n), [{ opacity: 0 }, { opacity: 1 }], { t: 'press' }));
+      if (idx !== cur && !instant) pagesAt(idx).forEach(n => animate(page(n), [{ opacity: 0 }, { opacity: 1 }], { t: 'press' }));
     } else if (Math.abs(idx - cur) > 2) {
       cancel(); pos = cur;
       const at = cur + Math.sign(idx - cur);
@@ -121,15 +126,14 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
       g.on = dragged = true; g.x = g.lx = e.clientX;
       stage.setPointerCapture(e.pointerId);
-      if (!g.still) { g.base = cancel().x; g.home = target; [g.lo, g.hi] = alias ? [Math.min(alias.from, alias.at), Math.max(alias.from, alias.at)] : [target - 1, target + 1]; book.classList.add('turning'); }
+      if (!g.still) { g.base = toFinger(cancel().x); g.home = target; [g.lo, g.hi] = alias ? [Math.min(alias.from, alias.at), Math.max(alias.from, alias.at)] : [target - 1, target + 1]; book.classList.add('turning'); }
       return;
     }
     const dt = e.timeStamp - g.lt;
     if (dt > 0) g.v = g.v * 0.4 + ((e.clientX - g.lx) / dt) * 0.6;
     g.lx = e.clientX; g.lt = e.timeStamp;
     if (g.still) return;
-    const span = two ? 2 * pw : Math.max(pw, stage.clientWidth);
-    pos = Math.max(g.lo, Math.min(g.hi, g.base - dx / span));
+    pos = toAngle(Math.max(g.lo, Math.min(g.hi, g.base - dx / span())));
     if (!g.raf) g.raf = requestAnimationFrame(() => { if (g) { g.raf = 0; paint(); } });
   });
   const up = e => {
@@ -140,11 +144,10 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     if (e.type !== 'pointerup') { if (d.still) release(); else run(d.home); return; }  // 系统收走了这次拖动：落回原处
     setTimeout(() => { dragged = false; }, 60);
     if (d.still) { const dx = e.clientX - d.x; const to = target - Math.sign(dx); if (Math.abs(dx) > 60 && to >= 0 && to <= maxIdx()) onTurn(to); else release(); return; }
-    const span = two ? 2 * pw : Math.max(pw, stage.clientWidth);
     // 甩了一下：往甩的方向翻；慢慢放手：拖过三成就翻
-    const want = v < -0.35 ? Math.floor(pos) + 1 : v > 0.35 ? Math.ceil(pos) - 1 : Math.abs(pos - d.home) > 0.3 ? d.home + Math.sign(pos - d.home) : d.home;
+    const want = v < -0.35 ? Math.floor(pos) + 1 : v > 0.35 ? Math.ceil(pos) - 1 : Math.abs(toFinger(pos) - d.home) > 0.3 ? d.home + Math.sign(pos - d.home) : d.home;
     const to = Math.max(0, d.lo, Math.min(maxIdx(), d.hi, want));
-    const pv = -v * 1000 / span;
+    const pv = -v * 1000 / span();
     if (to !== d.home) onTurn(real(to), pv); else run(to, pv);
   };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('lostpointercapture', up);

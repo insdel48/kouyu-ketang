@@ -20,8 +20,9 @@ export function play(key, { slow = false } = {}) {
     const done = ok => { el.onended = el.onerror = null; res(ok); };
     pending = done;
     // 没放出来（多半是没网又还没下过）：当作被打断，告诉孩子一声。换了下一句以后才到的失败不管
-    const fail = () => { if (my !== token) return; stop(); onFail(); };
-    el.onended = end; el.onerror = fail;
+    // 浏览器不让没点过就出声（刚打开页面）：静静停下，不算出错
+    const fail = e => { if (my !== token) return; stop(); if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') onFail(); };
+    el.onended = end; el.onerror = () => fail();
     el.play().catch(fail);
   });
 }

@@ -4,7 +4,7 @@
 // 3. 离线缓存清单里的文件都存在
 // 4. 打分规则的几个固定例子
 import fs from 'fs';
-import { lineKey, wordKey, exKey } from '../js/data.js';
+import { lineKey, wordKey, exKey, spotId, tapBoxes } from '../js/data.js';
 import { grade, words } from '../js/scorer.js';
 
 const errs = [];
@@ -57,6 +57,16 @@ for (const p of book.pages || []) for (const s of p.spots) {
     if (!keys.has(k)) bad(`第 ${p.n} 页可点区域 ${k} 找不到对应的句子或单词`);
     onPage.add(k);
   }
+}
+// 点一处字的正中间，点到的必须就是它（曾经气泡的点击区互相压住，点这句读了旁边那句）
+for (const p of book.pages || []) {
+  const boxes = tapBoxes(p.spots);
+  boxes.forEach((b, i) => {
+    const [x, y, w, h] = p.spots[i].b, cx = x + w / 2, cy = y + h / 2;
+    const hit = boxes.findLastIndex(o => o[0] <= cx && cx <= o[0] + o[2] && o[1] <= cy && cy <= o[1] + o[3]);
+    if (hit !== i && spotId(p.spots[hit] || p.spots[i]) !== spotId(p.spots[i])) bad(`第 ${p.n} 页点 ${spotId(p.spots[i])} 的中间会点到 ${spotId(p.spots[hit] || { k: '空白' })}：检查 tapBoxes 或 tools/spots-fix.json`);
+    if (b[2] <= 0 || b[3] <= 0) bad(`第 ${p.n} 页 ${spotId(p.spots[i])} 的点击区被挤没了`);
+  });
 }
 for (const u of book.units) for (const les of u.lessons) les.lines.forEach((_, i) => {
   const k = lineKey(les, i);

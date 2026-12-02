@@ -1,15 +1,15 @@
 // 电子课本：翻书看原页，在书页上点读、整页听、跟读打分（可遮住背）、分角色表演。
 // 平板横屏两页摊开（和纸书一样：1 封面单独，之后 2-3、4-5……成对），竖屏和手机一页。
-import { book, cast, lineInfo, spotId, picHtml, audioKeys } from './data.js';
+import { book, cast, lineInfo, spotId, picHtml, audioKeys, tapBoxes } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as asr from './asr.js';
-import { record, prepareMic, to16k, playSamples, audioCtx } from './rec.js';
+import { recordAsking, secFor, prepareMic, to16k, playSamples, audioCtx } from './rec.js';
 import { words as splitWords } from './scorer.js';
 import { pageUrl, pageFile, prefetchAll } from './pages.js';
 import { makeBook } from './book3d.js';
 import { makeSheet } from './sheet.js';
-import { swap, pop, enter, exit, slideThumb, countTo } from './motion.js';
+import { swap, change, pop, enter, flipX, slideThumb, countTo, ms } from './motion.js';
 import { esc, icon, toast, starsHtml, setStars, avatar, onLeave, micErrorMsg, asrErrorMsg, busyText, PRAISE, pick, levelOf, starsOf } from './app.js';
 
 const TOTAL = 57;
@@ -35,8 +35,8 @@ export function reader(app, start) {
   // 听整页、表演是“正在做的事”，做完或停下就回到点读；只有点读、跟读会一直留着
   let mode = store.get('mode', 'tap') === 'read' ? 'read' : 'tap';
   let playingAll = false;
-  let cover = false, coverTold = false, slow = store.get('slow', false), autoTurn = store.get('autoturn', false);
-  let run = 0, rec = null, playing = null, busy = 0, reading = 0, scrub = 0, resume = false, sheetSpot = null, closed = false, sheetKey = null;
+  let cover = false, slow = store.get('slow', false), autoTurn = store.get('autoturn', false);
+  let run = 0, rec = null, playing = null, busy = 0, reading = 0, scrub = 0, resume = false, sheetSpot = null, closed = false, sheetKey = null, secret = null, held = false;  // secret：正遮着背的那句
   const takes = {}, lastScore = {}, hinted = new Set();
 
   app.innerHTML = `<div class="reader">
@@ -55,23 +55,24 @@ export function reader(app, start) {
   </div>`;
   const $ = s => app.querySelector(s);
   const spread = $('#spread'), stage = $('#stage'), slider = $('#slider'), root = $('.reader');
-  const sheet = makeSheet($('#sheet'), { icon, onClose: () => guard(() => { stopAll(); hideSheet(); }, 'close'), onMove: () => liftBook() });
+  const sheet = makeSheet($('#sheet'), { icon, onClose: () => guard(() => { stopAll(); hideSheet(); }, 'close'), onMove: (dy, now) => liftBook(dy, now) });
   const bk = makeBook(stage, spread, { total: TOTAL, build: buildPage, onTurn: (i, v) => turnTo(bk.pagesAt(i)[0], { v }), onSettle: settled, canDrag: () => !rec && !acting });
   // 表演中：一不小心碰到不会断。翻页的都收起来；要走的（收起、换用法、返回）得连点两次
   // 系统的返回键也一样：演的时候多垫一层历史，按一次只提醒
-  let acting = false, armed = 0, armedFor = '', padded = false;
+  // acting：表演的面板开着（翻页、点气泡都不理，录好的不会误丢）；performing：正在演（要走得连点两次）
+  let acting = false, performing = false, armed = 0, armedFor = '', padded = false;
   let padId = 0;
   const pad = () => { history.pushState({ acting: padId = Date.now() }, ''); padded = true; };
   function setActing(on) {
     const was = acting;
-    acting = on; armed = 0;
+    acting = performing = on; armed = 0;
     if (on) { scrub++; if (!was) pad(); }
     else if (was && !closed && history.state?.acting === padId) history.back();
     root.classList.toggle('acting', on);
     slider.disabled = on;
   }
   function guard(go, what) {
-    if (!acting || Date.now() < armed && armedFor === what) { armed = 0; return go(); }
+    if (!performing || Date.now() < armed && armedFor === what) { armed = 0; return go(); }
     armed = Date.now() + 3000; armedFor = what;
     toast('还在表演呢，再点一次就不演了', 3000);
   }
@@ -85,28 +86,29 @@ export function reader(app, start) {
     // 读着、跟读面板开着的时候转屏：留在那一页
     const keep = playingAll && reading || (sheet.open && sheetSpot ? +sheetSpot.closest('.page').dataset.p : 0) || want;
     if (bk.layout(twoUp(), keep)) { want = keep; n = bk.pages[0]; chrome(); markLive(); nextLabel(); }
-    if (sheet.open) liftBook();
+    if (sheet.open) liftBook(0, true);
   });
   ro.observe(stage);
 
-  function spotHtml(s) {
-    const id = spotId(s), [x, y, w, h] = s.b;
+  function spotHtml(s, [x, y, w, h]) {
+    const id = spotId(s);
     if (id.startsWith('go:')) return `<button class="spot link" data-k="${id}" aria-label="翻到这一单元" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></button>`;
     const info = lineInfo(id); if (!info) return '';
-    const padX = 0.018, padY = 0.011;  // 比字大一圈，孩子手指好点
     const best = store.best('r:' + id);
     return `<button class="spot ${info.word ? 'word' : ''}" data-k="${id}" aria-label="${esc(info.en)}"
-      style="left:${(x - padX) * 100}%;top:${(y - padY) * 100}%;width:${(w + 2 * padX) * 100}%;height:${(h + 2 * padY) * 100}%">
+      style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%">
       <span class="mask">${icon('eyeOff')}</span>${best != null ? badgeHtml(best) : ''}</button>`;
   }
-  const badgeHtml = best => `<span class="badge ${levelOf(best)}">${'★'.repeat(Math.max(1, starsOf(best)))}</span>`;
+  const badgeHtml = best => starsOf(best) ? `<span class="badge ${levelOf(best)}">${'★'.repeat(starsOf(best))}</span>` : '';
 
   function buildPage(p) {
-    const el = document.createElement('div');
+    const el = document.createElement('div'), list = pageOf(p)?.spots || [], boxes = tapBoxes(list);
     el.className = 'page'; el.dataset.p = p;
-    el.innerHTML = `<span class="pmsg">课本加载中…</span><img alt="课本${esc(labelOf(p))}"><div class="spots">${(pageOf(p)?.spots || []).map(spotHtml).join('')}</div><i class="shade"></i>`;
+    el.innerHTML = `<span class="pmsg">课本加载中…</span><img alt="课本${esc(labelOf(p))}"><div class="spots">${list.map((s, i) => spotHtml(s, boxes[i])).join('')}</div><i class="shade"></i>`;
     el._shade = el.querySelector('.shade');
     el.querySelectorAll('.spot').forEach(b => b.onclick = () => onSpot(b.dataset.k, b));
+    // 点到了没有字的地方：亮一下哪里能点
+    el.querySelector('.spots').onclick = e => { if (e.target === e.currentTarget && !acting && mode !== 'play') hintPage(el); };
     el.querySelector('.pmsg').onclick = () => el.classList.contains('fail') && loadImg(el, p);
     loadImg(el, p);
     return el;
@@ -122,9 +124,10 @@ export function reader(app, start) {
       await img.decode();
       if (performance.now() - t0 < 120) img.style.transition = 'none';  // 本来就在手边的，直接显示
       el.classList.add('in');
+      if (el._hint) hintPage(el);
     } catch {
       if (closed) return;
-      el.classList.add('fail'); msg.textContent = '没连上网，连上就会自己出来';
+      el.classList.add('fail'); msg.textContent = navigator.onLine === false ? '没连上网，连上就会自己出来' : '这一页没出来，点一下再试';
       el._again = setTimeout(() => el.isConnected && loadImg(el, p), 8000);
     }
   }
@@ -134,12 +137,18 @@ export function reader(app, start) {
     markLive();
     if (resume) { resume = false; playPage(); return; }
     // 第一次看到这两页时，亮一下哪里能点；看过就不再闪
-    const fresh = ps().filter(p => !hinted.has(p));
-    fresh.forEach(p => {
+    ps().filter(p => !hinted.has(p)).forEach(p => {
       hinted.add(p);
-      const el = bk.loaded(p); if (!el || mode === 'act') return;
-      el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 900);
+      const el = bk.loaded(p); if (el && mode !== 'act') hintPage(el);
     });
+  }
+  // 图还没出来的，等出来了再亮
+  function hintPage(el) {
+    el._hint = !el.classList.contains('in');
+    if (el._hint) return;
+    clearTimeout(el._hintT);
+    el.classList.add('hint');
+    el._hintT = setTimeout(() => el.classList.remove('hint'), 900);
   }
   function markLive() {
     const cur = new Set(ps());
@@ -190,33 +199,34 @@ export function reader(app, start) {
     el?.classList.add('now');
   }
   // 面板会挡住点的那个气泡时，把书往上托到刚好露出来；面板收了书落回去
-  function liftBook() {
+  // dy：面板正被往下拉了多少；now：手正拖着、窗口正在变，直接跟上不做动画
+  function liftBook(dy = 0, now = false) {
     let up = 0;
+    const L = $('#lift');
     const el = sheet.open && sheetKey && (sheetSpot?.closest('.page.live') && sheetSpot.dataset.k === sheetKey ? sheetSpot : spotEl(sheetKey));
     if (el) {
-      const cur = new DOMMatrix(getComputedStyle($('#lift')).transform).m42;
-      const bottom = el.getBoundingClientRect().bottom - cur;
-      up = Math.max(0, bottom + 16 - sheet.rect().top);
+      const cur = new DOMMatrix(getComputedStyle(L).transform).m42, r = el.getBoundingClientRect();
+      up = Math.max(0, r.bottom - cur + 16 - sheet.rect().top - dy);
+      up = Math.max(0, Math.min(up, r.top - cur - stage.getBoundingClientRect().top - 4));  // 别托到顶栏后面去
     }
-    $('#lift').style.transform = up ? `translateY(${-Math.round(up)}px)` : '';
+    L.style.transition = now ? 'none' : '';
+    L.style.transform = up ? `translateY(${-Math.round(up)}px)` : '';
   }
 
-  // 这两页上能表演的对话：有两个以上角色、句子在这两页上的课
-  function dialogs() {
-    const keys = new Set(spotKeys(ps()).flatMap(id => id.split('+')));
-    const out = [];
-    for (const u of book.units) for (const les of u.lessons) {
-      const who = [...new Set(les.lines.map(l => l.who))].filter(w => !cast(w).narrator);
-      if (who.length >= 2 && les.lines.some((_, i) => keys.has(`${les.id}-${i}`))) out.push({ les, who });
-    }
-    return out;
-  }
+  // 能表演的课（有两个以上角色）和它在书上的页：句子最多的那一页（故事跨两页就是两页）。别的页借用了一句不算
+  const PLAYS = book.units.flatMap(u => u.lessons).map(les => {
+    const who = [...new Set(les.lines.map(l => l.who))].filter(w => !cast(w).narrator);
+    const cnt = book.pages.map((_, i) => { const ids = new Set(spotKeys([i + 1]).flatMap(id => id.split('+'))); return les.lines.filter((_, j) => ids.has(`${les.id}-${j}`)).length; });
+    const top = Math.max(...cnt);
+    return { les, who, pages: top ? cnt.flatMap((c, i) => c === top ? [i + 1] : []) : [] };
+  }).filter(x => x.who.length >= 2 && x.pages.length);
+  const dialogs = () => PLAYS.filter(x => x.pages.some(p => ps().includes(p)));
 
   // 顶栏右边的按钮：一个功能一个按钮，只增减变了的，不整排重画
   const OPTS = {
     slow: { tag: 'button', name: '慢速', html: `${icon('slow')}<span>慢速</span>`, on: () => { slow = !slow; store.set('slow', slow); sound.setRate(slow ? 0.75 : 1); renderOpts(); } },
     auto: { tag: 'button', name: '自动翻页', html: `${icon('autoTurn')}<span>自动翻页</span>`, on: () => { autoTurn = !autoTurn; store.set('autoturn', autoTurn); renderOpts(); } },
-    cov: { tag: 'button', name: '遮住', html: `${icon('eyeOff')}<span>遮住</span>`, on: () => { cover = !cover; spots().forEach(b => b.classList.remove('open')); renderOpts(); if (cover && !coverTold) { coverTold = true; toast('字藏起来啦，点黄色块，试着背出来'); } } },
+    cov: { tag: 'button', name: '遮住', html: `${icon('eyeOff')}<span>遮住</span>`, on: () => { cover = !cover; spots().forEach(b => b.classList.remove('open')); stopAll(); hideSheet(); renderOpts(); if (cover && !store.get('covertold', false)) { store.set('covertold', true); toast('字藏起来啦，点黄色块，试着背出来'); } } },
     word: { tag: 'a', name: '单词游戏', html: `${icon('abc')}<span>单词</span>` },
   };
   let first = true;
@@ -232,29 +242,34 @@ export function reader(app, start) {
     });
     slideThumb($('.modes'));
     spread.classList.toggle('covered', mode === 'read' && cover);
-    const u = unitOf(n), box = $('#ropts');
-    const want = [...(mode === 'play' ? ['auto'] : mode === 'read' ? ['cov'] : []), ...(spotKeys(ps()).length ? ['slow'] : []), ...(u?.words?.length ? ['word'] : [])];
-    box.querySelectorAll(':scope > [data-o]').forEach(el => { if (!want.includes(el.dataset.o)) el.remove(); });
-    want.forEach((id, i) => {
-      let el = box.querySelector(`:scope > [data-o="${id}"]`);
-      if (!el) {
-        el = document.createElement(OPTS[id].tag); el.className = 'rbtn wide'; el.dataset.o = id; el.innerHTML = OPTS[id].html;
-        if (OPTS[id].name) el.setAttribute('aria-label', OPTS[id].name);
+    const u = [unitOf(want), ...ps().map(unitOf)].find(x => x?.words?.length), box = $('#ropts'), keys = spotKeys(ps());
+    const ids = [...(mode === 'play' ? ['auto'] : mode === 'read' && keys.some(id => !lineInfo(id).word) ? ['cov'] : []), ...(keys.length ? ['slow'] : []), ...(u ? ['word'] : [])];
+    const stay = [...box.querySelectorAll(':scope > [data-o]')].filter(el => ids.includes(el.dataset.o));
+    flipX(first ? [] : stay, () => {
+      box.querySelectorAll(':scope > [data-o]').forEach(el => { if (!ids.includes(el.dataset.o)) el.remove(); });
+      ids.forEach((id, i) => {
+        if (box.querySelector(`:scope > [data-o="${id}"]`)) return;
+        const el = document.createElement(OPTS[id].tag); el.className = 'rbtn wide'; el.dataset.o = id; el.innerHTML = OPTS[id].html;
+        el.setAttribute('aria-label', OPTS[id].name);
         if (OPTS[id].on) el.onclick = OPTS[id].on;
         box.insertBefore(el, box.children[i] || null);
         if (!first) enter(el, { s: 0.9 });
-      }
-      if (id === 'slow' || id === 'auto' || id === 'cov') { const on = { slow, auto: autoTurn, cov: cover }[id]; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); }
-      if (id === 'word') el.setAttribute('href', `#${u.id}/words`);
+      });
+    });
+    ids.forEach(id => {
+      const el = box.querySelector(`:scope > [data-o="${id}"]`);
+      if (id === 'word') { el.setAttribute('href', `#${u.id}/words`); return; }
+      const on = { slow, auto: autoTurn, cov: cover }[id]; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
     });
     first = false;
   }
 
   const isBusy = () => busy && busy === run;  // 离开了那次跟读，它的打分不再挡着别的
-  function stopAll() {
+  // keepAct：表演的面板留着（再来一遍、听完整表演）
+  function stopAll({ keepAct = false } = {}) {
     const was = playingAll || resume;
-    run++; playingAll = false; reading = 0; resume = false;
-    setActing(false);
+    run++; playingAll = false; reading = 0; resume = false; held = false;
+    if (!keepAct) setActing(false);
     if (was && mode === 'play') { mode = 'tap'; renderOpts(); }
     sound.stop(); playing?.stop(); playing = null; rec?.stop();
     mark(null); spread.querySelectorAll('.spot.myturn').forEach(b => b.classList.remove('myturn'));
@@ -263,7 +278,7 @@ export function reader(app, start) {
   /* 点读 / 跟读：点一个气泡 */
   async function onSpot(k, el) {
     if (k.startsWith('go:')) { if (el.closest('.page.live')) turnTo(+k.slice(3)); return; }
-    if (acting || isBusy() || !el.closest('.page.live')) return;
+    if (acting || !el.closest('.page.live')) return;
     const same = el.classList.contains('now') && !playingAll;
     if (mode === 'read') { readOne(k, { el }); return; }
     stopAll(); hideSheet();
@@ -273,6 +288,7 @@ export function reader(app, start) {
     if (my === run) mark(null);
   }
 
+  const prevPage = p => { for (let q = p - 1; q >= 1; q--) if (spotKeys([q]).length) return q; return 0; };
   const nextPage = p => { for (let q = p + 1; q <= TOTAL; q++) if (spotKeys([q]).length) return q; return 0; };  // 后面第一张有句子的
   /* 听整页：从这两页第一句读到最后，读到哪亮哪 */
   async function playPage() {
@@ -299,8 +315,9 @@ export function reader(app, start) {
       }
       from = (pages.at(-1) ?? from - 1) + 1;
       if (ps().some(p => p >= from)) continue;
-      if (!autoTurn || from > TOTAL) break;
-      reading = from;
+      const p = nextPage(from - 1);  // 没有句子的页直接跳过
+      if (!autoTurn || !p) break;
+      reading = from = p;
       await turnTo(from, { keepRun: true });
       await wait(250);
       if (my !== run) return;
@@ -309,41 +326,55 @@ export function reader(app, start) {
   }
 
   /* 跟读：听原声 → 叮 → 孩子读 → 打分，结果在底部大字条 */
-  async function readOne(k, { fromSheet = false, now = false, el = spotEl(k) } = {}) {
-    stopAll(); const my = run; const info = lineInfo(k);
+  // now：不放原声直接读（面板里点话筒）
+  async function readOne(k, { now = false, el = spotEl(k) } = {}) {
+    stopAll(); const my = run, info = lineInfo(k);
     sheetSpot = el;
-    openSheet(k, { state: 'listen' });
+    const hide = cover && !!el && !el.matches('.word, .open');  // 遮着的：不放原声，面板里也不露字
+    if (!now || !hide) secret = hide ? k : null;
+    const blind = () => secret === k;
+    openSheet(k, { state: now || hide ? 'wait' : 'listen' });
     mark(el);
-    if (!now && (!(cover && el && !el.classList.contains('open')) || fromSheet)) {
+    if (!now && !hide) {
       if (!await say(k, { slow: lastScore[k] < 60 })) { if (my === run) { mark(null); openSheet(k, { state: 'idle' }); } return; }
       if (my !== run) return;
+      openSheet(k, { state: 'wait' });
     }
+    asr.load().catch(() => {});
+    // 先要好麦克风再“叮”，别叮完才弹授权框
+    audioCtx();
+    const t = setTimeout(() => { if (my === run) openSheet(k, { state: 'ask' }); }, 250);
+    await prepareMic(); clearTimeout(t); if (my !== run) return;
     sound.ding(true); await wait(380); if (my !== run) return;
-    audioCtx(); asr.load().catch(() => {});
     let r0;
-    try { r0 = await record({ maxSec: 3 + splitWords(info.en).length * 0.9, onLevel: v => sheet.el.style.setProperty('--lv', 1 + v * 0.6) }); }
-    catch (e) { if (my !== run) return; openSheet(k, { state: 'idle' }); toast(micErrorMsg(e), 5000); return; }
+    try {
+      r0 = await recordAsking({ maxSec: secFor(splitWords(info.en).length), onLevel: v => sheet.el.style.setProperty('--lv', 1 + v * 0.6) }, () => { if (my === run) openSheet(k, { state: 'ask' }); });
+    } catch (e) { if (my !== run) return; openSheet(k, { state: 'idle', note: micErrorMsg(e) }); return; }
     if (my !== run) { r0.stop(); return; }  // 等麦克风授权时孩子已经点了别处
     rec = r0;
     openSheet(k, { state: 'rec' });
     const r = await rec.finished; rec = null;
     sheet.el.style.removeProperty('--lv');
     if (my !== run) return;
-    if (!r.heard) { openSheet(k, { state: 'idle' }); toast('没听清，离近一点大声读吧', 3200); return; }
+    if (!r.heard) { openSheet(k, { state: 'idle', note: r.slip ? '' : '没听清，凑近一点大声读' }); return; }
     takes[k] = r;
     busy = my; openSheet(k, { state: 'busy' });
     try {
       const res = await asr.score(await to16k(r.samples, r.rate), info.en, book.names);
       if (busy === my) busy = 0;
-      if (my !== run || closed) return;
-      store.record((cover ? 'c:' : 'r:') + k, res.score);
-      if (cover) store.record('r:' + k, res.score);
+      // 分数总是记下：等打分时点了别的句子，也不白读
+      const before = store.best('r:' + k);
+      if (blind()) store.record('c:' + k, res.score);
+      store.record('r:' + k, res.score);
       lastScore[k] = res.score;
+      if (closed) return;
       el?.classList.add('open');
-      sound.ding(res.score >= 60);
       refreshBadges();
-      openSheet(k, { state: 'done', res });
-    } catch { if (busy === my) busy = 0; if (my !== run || closed) return; openSheet(k, { state: 'idle' }); toast(asrErrorMsg(), 4500); }
+      if (my !== run) return;
+      secret = null;
+      sound.ding(res.score >= 60);
+      openSheet(k, { state: 'done', res, better: before != null && res.score > before });
+    } catch { if (busy === my) busy = 0; if (my !== run || closed) return; openSheet(k, { state: 'idle', note: asrErrorMsg() }); }
   }
 
   // 只动成绩变了的那个气泡：新得的、变多的星星弹一下
@@ -352,56 +383,97 @@ export function reader(app, start) {
       const best = store.best('r:' + b.dataset.k);
       if (best == null) return;
       const old = b.querySelector('.badge'), html = badgeHtml(best);
-      if (old?.outerHTML === html) return;
+      if ((old?.outerHTML ?? '') === html) return;
       old?.remove();
       b.insertAdjacentHTML('beforeend', html);
-      pop(b.querySelector('.badge'));
+      if (html) pop(b.querySelector('.badge'));
     });
     pageStars();
   }
 
-  function openSheet(k, { state, res }) {
+  function openSheet(k, { state, res, note, better }) {
     const info = lineInfo(k), ws = splitWords(info.en);
     sheetKey = k;
     sheet.show('line:' + k, `
       <div class="sline">${info.word ? `<span class="spic">${picHtml(info.word.pic)}</span>` : info.who ? avatar(info.who) : ''}
-        <div><div class="big en" lang="en">${ws.map((w, i) => `<span class="w" style="--i:${Math.min(i, 8)}">${esc(w.show)}</span>`).join(' ')}</div><div class="zh">${esc(info.cn)}</div></div></div>
+        <div class="stext"><div class="big en" lang="en">${ws.map((w, i) => `<span class="w" style="--i:${Math.min(i, 8)}">${esc(w.show)}</span>`).join(' ')}</div><div class="guess" aria-hidden="true">试着背出来</div><div class="zh">${esc(info.cn)}</div></div></div>
       <div class="sctrl">
         <div class="sbtns"><button class="sbtn" id="so"><span class="c">${icon('speaker')}</span>听原声</button>
         <button class="mic" id="sm"><span class="ring"></span><span class="c"></span><span class="lab"></span></button>
         <button class="sbtn" id="sy" disabled><span class="c">${icon('ear')}</span>听我读的</button></div>
         <div class="sres" aria-live="polite"></div>
       </div>`, body => {
-      const on = (id, p) => { const b = body.querySelector(id); b.classList.add('on'); return p.finally(() => b.classList.remove('on')); };
-      body.querySelector('#so').onclick = async () => { if (isBusy() || rec) return; const again = body.querySelector('#so').classList.contains('on'); stopAll(); sync(k, 'idle'); if (again) return; const my = run; mark(sheetSpot); sync(k, 'idle'); await on('#so', say(k)); if (my === run) mark(null); };
-      body.querySelector('#sy').onclick = () => { if (isBusy() || rec || !takes[k]) return; const again = !!playing; stopAll(); sync(k, 'idle'); if (again) return; playing = playSamples(takes[k].samples, takes[k].rate); const p = playing; on('#sy', p.ended).then(() => { if (playing === p) playing = null; }); };
-      body.querySelector('#sm').onclick = () => { if (rec) rec.stop(); else if (!isBusy()) readOne(k, { fromSheet: true, now: body.querySelector('#sm').classList.contains('listen'), el: sheetSpot?.isConnected ? sheetSpot : spotEl(k) }); };
+      const q = id => body.querySelector(id);
+      const on = (id, p) => { const b = q(id); b.classList.add('on'); return p.finally(() => b.classList.remove('on')); };
+      // 正在打分时也能听：只停声音，分照打
+      const hush = () => { if (isBusy()) { sound.stop(); playing?.stop(); playing = null; mark(null); } else { stopAll(); sync(k, 'idle'); } };
+      const listen = async () => {
+        const again = q('#so').classList.contains('on');
+        hush(); if (again) return;
+        secret = null; showText(k);  // 听了原声就不算背，字也露出来
+        const my = run; mark(sheetSpot);
+        await on('#so', say(k, { slow: lastScore[k] < 60 }));
+        if (my === run) mark(null);
+      };
+      q('#so').onclick = listen;
+      q('.big').onclick = listen;
+      q('#sy').onclick = () => {
+        if (rec || !takes[k]) return;
+        const again = !!playing;
+        hush(); if (again) return;
+        const p = playing = playSamples(takes[k].samples, takes[k].rate);
+        on('#sy', p.ended).then(() => { if (playing === p) playing = null; });
+      };
+      q('#sm').onclick = () => { if (rec) rec.stop(); else if (!isBusy()) readOne(k, { now: true, el: sheetSpot?.isConnected ? sheetSpot : spotEl(k) }); };
     });
-    sync(k, state, res);
+    sync(k, state, { res, note, better });
     liftBook();
   }
+  const showText = k => sheet.body.classList.toggle('secret', secret === k);
+  // 右边那一格：提示或结果，内容变了才换
+  let resNo = 0;
+  function setRes(key, html) {
+    const box = sheet.body.querySelector('.sres');
+    if (box.dataset.k === key) return box;
+    box.dataset.k = key;
+    change(box, html, 0);
+    return box;
+  }
+  const noteHtml = t => t ? `<div class="tip">${esc(t)}</div>` : '';
+  // 打分还没准备好时说一声：第一次要下多少、没网怎么办
+  const packNote = () => {
+    const a = asr.state;
+    return a.phase === 'error' ? asrErrorMsg() : a.phase === 'loading' && a.total && a.loaded < a.total ? `第一次打分要下载约 80MB，只下一次：${Math.round(a.loaded / a.total * 100)}%` : '';
+  };
   // 面板里随状态变的部分：麦克风按钮、词的颜色、星星和分数
-  function sync(k, state, res) {
+  let sheetState = '';
+  function sync(k, state, { res, note, better } = {}) {
     const body = sheet.body, m = body.querySelector('#sm');
     if (!m || sheetKey !== k) return;
-    const had = body.querySelector('.sres').childNodes.length;
-    m.classList.toggle('rec', state === 'rec'); m.classList.toggle('busy', state === 'busy'); m.classList.toggle('listen', state === 'listen');
+    sheetState = state;
+    const scored = !!body.querySelector('.sres .score');
+    showText(k);
+    ['rec', 'busy', 'listen'].forEach(c => m.classList.toggle(c, state === c));
     swap(m.querySelector('.c'), icon({ rec: 'stop', busy: 'spin' }[state] || 'mic'), { s: 0.6 });
-    swap(m.querySelector('.lab'), { listen: '先听一遍', rec: '大声读吧', busy: busyText(), idle: had || res ? '再读一遍' : '点我读', done: '再读一遍' }[state]);
+    swap(m.querySelector('.lab'), { listen: '点我直接读', wait: '准备录音…', ask: '请点“允许”', rec: '大声读吧', busy: busyText(), idle: scored ? '再读一遍' : '点我读', done: '再读一遍' }[state]);
     body.querySelector('#so').classList.toggle('on', state === 'listen');
     body.querySelector('#sy').disabled = !takes[k];
-    if (state === 'listen' || state === 'rec') {  // 新的一遍：上一遍的颜色和分数退场
+    if (state !== 'idle' && state !== 'done') {  // 新的一遍：上一遍的颜色退场
       body.querySelectorAll('.big .w').forEach(w => w.classList.remove('good', 'ok', 'bad'));
-      [...body.querySelector('.sres').children].forEach(x => exit(x));
     }
-    if (!res) return;
-    body.querySelectorAll('.big .w').forEach((w, i) => { const l = res.words[i]?.level; if (l) w.classList.add(l); });
-    const s = starsOf(res.score), box = body.querySelector('.sres');
-    box.innerHTML = `<span class="st"></span><div class="praise">${esc(pick(PRAISE[s]))}</div><div class="score ${levelOf(res.score)}"><span class="num" aria-hidden="true"></span> 分<span class="sr">${res.score} 分</span></div><button class="btn ${res.score >= 60 ? 'main' : ''} nextline"><span class="tx"></span>${icon('next')}</button>`;
+    if (!res) {
+      const t = note ?? (state === 'rec' ? '说完停一下，会自动打分' : state === 'ask' ? '请爸爸妈妈点“允许”，才能录音' : state === 'idle' && scored ? null : packNote());
+      if (t !== null) setRes('t:' + t, noteHtml(t));
+      return;
+    }
+    let ok = false, bad = false;
+    body.querySelectorAll('.big .w').forEach((w, i) => { const l = res.words[i]?.level; if (l) w.classList.add(l); ok ||= l === 'ok'; bad ||= l === 'bad'; });
+    const s = starsOf(res.score);
+    const praise = s < 3 && (bad || ok) ? ['慢慢来，', '快读对啦，', '读得不错，'][s] + (bad ? '红色的词再听听' : '橙色的词可以更准') : pick(PRAISE[s]);
+    const box = setRes('r:' + ++resNo, `<span class="st"></span><div class="praise">${better ? '超过上次啦！' : ''}${esc(praise)}</div><div class="score ${levelOf(res.score)}"><span class="num" aria-hidden="true"></span> 分<span class="sr">${res.score} 分</span></div><button class="btn ${res.score >= 60 ? 'main' : ''} nextline"><span class="tx"></span>${icon('next')}</button>`);
     box.querySelector('.nextline').onclick = goNext; nextLabel();
     setStars(box.querySelector('.st'), s, 'res', 0);
     countTo(box.querySelector('.num'), res.score);
-    enter(box.querySelector('.praise'), { dy: 6 });
   }
   // 读完这句，接着读书页上的下一句；眼前的读完了，翻到后面第一张有句子的接着读；全书最后一句就没有“下一句”
   const nextSpot = () => { const a = spots().filter(b => !b.matches('.link')); return sheetSpot && a[a.indexOf(sheetSpot) + 1]; };
@@ -422,19 +494,29 @@ export function reader(app, start) {
     const first = bk.page(p).querySelector('.spot:not(.link)');
     if (first) readOne(first.dataset.k, { el: first });
   }
-  const offAsr = asr.onState(() => { if (isBusy() && sheetKey) swap(sheet.body.querySelector('#sm .lab'), busyText(), { jump: true }); });  // 下载进度直接跳数
+  // 下载进度直接跳数；说明跟着变
+  const offAsr = asr.onState(() => {
+    if (!sheetKey || !sheet.body.querySelector('#sm')) return;
+    if (isBusy()) swap(sheet.body.querySelector('#sm .lab'), busyText(), { jump: true });
+    const box = sheet.body.querySelector('.sres');
+    if (!['busy', 'listen', 'wait'].includes(sheetState) || box.querySelector('.score')) return;
+    const t = packNote(); box.dataset.k = 't:' + t;
+    if (box.firstElementChild?.matches('.tip') && t) box.firstElementChild.textContent = t; else box.innerHTML = noteHtml(t);
+  });
   function hideSheet() {
-    sheetKey = sheetSpot = null; sheet.hide();
+    sheetKey = sheetSpot = secret = null; sheet.hide();
     if (mode === 'act') { mode = 'tap'; renderOpts(); }  // 面板收了，表演就结束了
   }
 
   /* 表演：选一段对话和角色，别人的话自动说，轮到孩子时气泡闪，录完最后连起来听 */
   function pickRole() {
     stopAll();
-    const ds = dialogs();
+    const ds = dialogs(), two = ps().length > 1;
     sheetKey = sheetSpot = null;
-    sheet.show('roles:' + n, `${ds.map((d, i) => `<div class="role-row"><span class="lesson en">${esc(d.les.title)}</span>
-        <div class="roles">${d.who.map(w => `<button class="role" data-d="${i}" data-w="${esc(w)}">${avatar(w)}<span class="en">${esc(w)}</span></button>`).join('')}</div></div>`).join('')}
+    // 只有一段就不用说是哪段；有两段，说清在左页还是右页
+    const where = d => two && d.pages.length === 1 ? (d.pages[0] === ps()[0] ? '左页 · ' : '右页 · ') : '';
+    sheet.show('roles:' + n, `${ds.map((d, i) => `<div class="role-row">${ds.length > 1 ? `<span class="lesson en">${where(d)}${esc(d.les.title)}</span>` : ''}
+        <div class="roles">${d.who.map(w => `<button class="role" data-d="${i}" data-w="${esc(w)}">${avatar(w)}<span class="en">${esc(w)}</span>${cast(w).label ? `<small>${esc(cast(w).label)}</small>` : ''}</button>`).join('')}</div></div>`).join('')}
       <p class="tip">选一个角色，听到“叮”就轮到你说</p>`,
       body => body.querySelectorAll('.role').forEach(b => b.onclick = () => act(ds[+b.dataset.d].les, b.dataset.w)));
   }
@@ -443,20 +525,30 @@ export function reader(app, start) {
   const pageWith = k => ps().find(p => idsWith(k)(p).length) || (book.pages.findIndex((_, i) => idsWith(k)(i + 1).length) + 1);
   const spotOf = k => ps().flatMap(p => idsWith(k)(p))[0] || null;
   async function act(les, me) {
-    stopAll(); const my = run;
+    stopAll({ keepAct: true }); const my = run;
     setActing(true);
     const lines = les.lines.map((l, i) => ({ ...l, k: `${les.id}-${i}` }));
     const mine = {};
-    sheet.show('act:' + les.id + me, `<div class="act-st">${avatar(me)}<b class="en">${esc(me)}</b><span class="say" role="status"></span></div><div class="act-go" hidden><button class="btn main" id="rp">${icon('ear')}听完整表演</button><button class="btn" id="ra">${icon('redo')}再来一遍</button></div>`);
+    sheet.show('act:' + les.id + me, `<div class="act-st">${avatar(me)}<b class="en">${esc(me)}</b><span class="say" role="status"></span><button class="btn donebtn" hidden><i class="lvl" aria-hidden="true"></i>说完了</button></div><div class="act-line" hidden></div><div class="act-go" hidden><button class="btn main" id="rp"><span class="ic"></span><span class="tx"></span></button><button class="btn" id="ra">${icon('redo')}再来一遍</button></div>`);
     // 再来一遍时面板是同一个：按钮每次都接到这一轮的录音上
-    const rp = sheet.body.querySelector('#rp');
-    let rerun = 0;
+    const $s = q => sheet.body.querySelector(q), rp = $s('#rp'), done = $s('.donebtn'), text = $s('.act-line');
+    const status = t => swap($s('.say'), t, { dy: 6 });
+    const grow = (el, hide) => { if (el.hidden !== hide) sheet.grow(() => { el.hidden = hide; }); };
+    const rpState = on => { swap(rp.querySelector('.ic'), icon(on ? 'stop' : 'ear'), { s: 0.6 }); swap(rp.querySelector('.tx'), on ? '停下' : '听完整表演'); status(on ? '正在听表演…' : '演完啦！'); };
+    const myTurn = on => { done.hidden = !on; if (on) enter(done, { s: 0.9 }); };
     rp.hidden = false;
-    rp.onclick = () => { if (rerun && rerun === run) { stopAll(); return; } replay(lines, mine, me); rerun = run; };
-    sheet.body.querySelector('#ra').onclick = () => act(les, me);
-    const status = t => swap(sheet.body.querySelector('.say'), t, { dy: 6 });
-    const tools = on => { const g = sheet.body.querySelector('.act-go'); if (g.hidden === !on) return; g.hidden = !on; if (on) [...g.children].forEach((x, i) => enter(x, { dy: 8, delay: i * 40 })); };
-    tools(false);
+    let rerun = 0;
+    rp.onclick = async () => {
+      if (rerun && rerun === run) { stopAll({ keepAct: true }); rpState(false); return; }
+      const p = replay(lines, mine, me);
+      const now = rerun = run;
+      rpState(true);
+      await p;
+      if (acting && !performing && (run === now || run === now + 1) && sheet.open) rpState(false);
+    };
+    $s('#ra').onclick = () => act(les, me);
+    done.onclick = () => rec?.stop();
+    myTurn(false); grow($s('.act-go'), true); grow(text, true);
     let miss = 0;
     const focus = sid => { mark(sid); sheetKey = sid; sheetSpot = spotEl(sid) || null; liftBook(); };
     for (let j = 0; j < lines.length; j++) {
@@ -465,20 +557,24 @@ export function reader(app, start) {
       const pg = pageWith(ln.k);
       if (pg && !ps().includes(pg)) { await turnTo(pg, { keepRun: true }); await wait(150); if (my !== run) return; }
       const sid = spotOf(ln.k); focus(sid);
+      // 书上没有这句的气泡：把这句写在面板里
+      if (!sid) text.textContent = `${ln.en}　${ln.cn}`;
+      grow(text, !!sid);
       if (ln.who !== me) { status('听别人说…'); if (!await sound.play(ln.k)) { if (my === run) { stopAll(); hideSheet(); } return; } if (my !== run) return; await wait(350); continue; }
       const el = sid && spotEl(sid);
       el?.classList.add('myturn'); status('轮到你了，大声说！');
       sound.ding(true); await wait(420); if (my !== run) return;
       let r0;
-      try { r0 = await record({ maxSec: 3 + splitWords(ln.en).length * 0.9 }); } catch (e) { if (my !== run) return; stopAll(); hideSheet(); toast(micErrorMsg(e), 5000); return; }
+      try { r0 = await recordAsking({ maxSec: secFor(splitWords(ln.en).length), onLevel: v => done.style.setProperty('--lv', 1 + v * 1.4) }, () => { if (my === run) status('请爸爸妈妈点“允许”'); }); } catch (e) { if (my !== run) return; stopAll(); hideSheet(); toast(micErrorMsg(e), 5000); return; }
       if (my !== run) { r0.stop(); return; }
-      rec = r0;
-      const r = await rec.finished; rec = null; el?.classList.remove('myturn');
+      rec = r0; status('轮到你了，大声说！'); myTurn(true);
+      const r = await rec.finished; rec = null; el?.classList.remove('myturn'); mark(null);
       if (my !== run) return;
+      myTurn(false);
       // 没听清再来一次；还没听清就带读一遍，接着往下演，不卡在这句
       if (!r.heard) {
         if (++miss < 2) { status('没听清，大声再来一次'); await wait(900); j--; continue; }
-        miss = 0; status('我先带你读一遍'); if (!await sound.play(ln.k)) { if (my === run) { stopAll(); hideSheet(); } return; } if (my !== run) return; await wait(300); continue;
+        miss = 0; status('我先带你读一遍'); mark(sid); if (!await sound.play(ln.k)) { if (my === run) { stopAll(); hideSheet(); } return; } if (my !== run) return; await wait(300); continue;
       }
       miss = 0;
       mine[ln.k] = r;
@@ -489,19 +585,22 @@ export function reader(app, start) {
       }).catch(() => {});
     }
     if (my !== run) return;
-    mark(null);
-    setActing(false); status('演完啦！'); tools(true);
+    mark(null); performing = false;
+    grow(text, true);
+    rpState(false);
     rp.hidden = !Object.keys(mine).length;
+    grow($s('.act-go'), false);
+    [...$s('.act-go').children].forEach((x, i) => enter(x, { dy: 8, delay: i * ms('step') }));
   }
   async function replay(lines, mine, me) {
-    stopAll(); const my = run;
+    stopAll({ keepAct: true }); const my = run;
     for (const ln of lines) {
       if (my !== run) return;
       const pg = pageWith(ln.k);
       if (pg && !ps().includes(pg)) { await turnTo(pg, { keepRun: true }); await wait(150); if (my !== run) return; }
       const sid = spotOf(ln.k); mark(sid); sheetKey = sid; sheetSpot = spotEl(sid) || null; liftBook();
       if (ln.who === me && mine[ln.k]) { playing = playSamples(mine[ln.k].samples, mine[ln.k].rate); await playing.ended; if (my !== run) return; playing = null; }
-      else if (!await sound.play(ln.k)) { if (my === run) stopAll(); return; }
+      else if (!await sound.play(ln.k)) { if (my === run) stopAll({ keepAct: true }); return; }
       await wait(300);
     }
     if (my === run) { run++; mark(null); }
@@ -512,18 +611,28 @@ export function reader(app, start) {
   $('#prev').onclick = () => step(-1);
   $('#next').onclick = () => step(1);
   // 拖页码条：页码立刻跟着变，书页等那一页解好了再换上，只换最后停的那页
-  slider.oninput = async () => {
-    const to = +slider.value, my = ++scrub;
+  // 听着整页时拖：先不出声，松手后从停下的那页接着听
+  let lastScrub = Promise.resolve();
+  slider.oninput = () => {
+    if (playingAll || resume) { stopAll(); held = true; mode = 'play'; renderOpts(); }
+    lastScrub = scrubTo(+slider.value, ++scrub);
+  };
+  async function scrubTo(to, my) {
     const pages = spreadOf(to);
     $('#plabel').textContent = pageLabel(pages);
     slider.setAttribute('aria-valuetext', pageLabel(pages));
     await Promise.race([Promise.all(pages.map(p => pageUrl(p).catch(() => {}))), wait(600)]);
     if (my !== scrub || closed || spreadOf(to)[0] === n) return;
-    const keep = slider.value;
+    const keep = slider.value, h = held;
     turnTo(to, { instant: true });
-    slider.value = keep;
+    held = h; slider.value = keep;
+  }
+  slider.onchange = async () => {
+    await lastScrub;
+    if (closed) return;
+    slider.value = n;
+    if (held && mode === 'play') { held = false; playPage(); }
   };
-  slider.onchange = () => { slider.value = spreadOf(+slider.value)[0]; };
   const onKey = e => {
     if (e.target.closest?.('input')) return;  // 焦点在页码条上时，方向键归页码条
     if (acting && e.key !== 'Escape') return;
@@ -543,7 +652,16 @@ export function reader(app, start) {
     if (off) { setMode('tap'); return; }
     if (m === 'play') { playPage(); return; }
     setMode(m);
-    if (m === 'read') { asr.load().catch(() => {}); prepareMic(); flash(); readHint(); }
+    if (m === 'read') {
+      asr.load().catch(() => {}); prepareMic();
+      if (!spotKeys(ps()).length) {  // 这里没有能读的：翻到有的那页
+        const p = nextPage(ps().at(-1)) || prevPage(n);
+        toast('这一页没有要读的，翻到有的那页啦', 2600);
+        await turnTo(p, { keepRun: true });
+        if (mode !== 'read' || closed) return;
+      }
+      curPages().forEach(hintPage); readHint();
+    }
     if (m === 'act') {
       asr.load().catch(() => {}); prepareMic();
       if (!dialogs().length) {  // 这一页没有对话：翻到最近一段能演的
@@ -569,18 +687,9 @@ export function reader(app, start) {
     if (back && acting) pad();
   };
   addEventListener('popstate', onPop);
-  // 能表演的页里离眼前最近的一页（先往后找）
-  function nearestDialog() {
-    const ok = [];
-    for (const u of book.units) for (const les of u.lessons) {
-      if (new Set(les.lines.map(l => l.who).filter(w => !cast(w).narrator)).size < 2) continue;
-      const p = les.lines.map((_, i) => pageWith(`${les.id}-${i}`)).find(Boolean);
-      if (p) ok.push(p);
-    }
-    return ok.sort((x, y) => Math.abs(x - n - .1) - Math.abs(y - n - .1))[0];
-  }
-  // 进跟读时把能点的地方亮一下；头一回再说一句怎么用
-  function flash() { curPages().forEach(el => { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 900); }); }
+  // 能表演的页里离眼前最近的一页（一样近先往后）
+  const nearestDialog = () => PLAYS.map(x => x.pages[0]).sort((x, y) => Math.abs(x - n - .1) - Math.abs(y - n - .1))[0];
+  // 头一回进跟读，说一句怎么用
   function readHint() {
     if (store.get('readtold', false)) return;
     store.set('readtold', true);
@@ -590,7 +699,7 @@ export function reader(app, start) {
   const onHide = () => {
     if (!document.hidden || isBusy()) return;  // 已经录完、正在打分的让它打完
     const k = sheetKey, line = k && sheet.kind?.startsWith('line:');
-    if (acting) { stopAll(); hideSheet(); } else { stopAll(); if (line) sync(k, 'idle'); }
+    if (performing) { stopAll(); hideSheet(); } else if (acting) stopAll({ keepAct: true }); else { stopAll(); if (line) sync(k, 'idle'); }
   };
   document.addEventListener('visibilitychange', onHide);
   const onOnline = () => spread.querySelectorAll('.page.fail').forEach(el => loadImg(el, +el.dataset.p));

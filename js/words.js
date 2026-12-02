@@ -2,7 +2,7 @@
 import { book, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import { change, swap, fly, stopFly, flyRect, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
+import { change, swap, fly, stopFly, flyRect, shake, enter, slideThumb, animate, finished, ms } from './motion.js';
 import { asrBanner, drill, esc, icon, setStars, toast, onLeave } from './app.js';
 import * as asr from './asr.js';
 
@@ -33,8 +33,8 @@ export function wordsView(root, u, step, leaveTo, leaveLabel) {
 
   function openStep(next) {
     const was = STEPS.findIndex(s => s[0] === shownStep);
-    step = STEPS.some(s => s[0] === next) ? next : store.get('wstep', 'read');
-    store.set('wstep', step);
+    step = STEPS.some(s => s[0] === next) ? next : store.get('wstep:' + u.id, 'read');
+    store.set('wstep:' + u.id, step);
     stepRun++;
     stepDispose?.(); stepDispose = null;
     sound.stop();
@@ -103,22 +103,24 @@ function remember(box, ws, others, u, ctx) {
       <div class="nav two-up"><button class="btn" id="no" hidden>${icon('redo')}还不熟</button><button class="btn main" id="yes" hidden>${icon('check')}记住了</button></div>`, dir);
     sh.count(`还剩 ${q.length} 张`);
     const $ = s => sh.q.querySelector(s), fc = $('#fc');
-    const say = () => sound.playing(wordKey(w)) ? sound.stop() : sound.play(wordKey(w));
+    const speak = async () => { const t = fc.querySelector('.rear .tip'); t.classList.add('on'); await sound.play(wordKey(w)); t.classList.remove('on'); };
+    const say = () => sound.playing(wordKey(w)) ? sound.stop() : speak();
     const open = () => {
       if (back || busy) return;
       back = true; fc.classList.add('turned'); fc.setAttribute('aria-label', '再听一遍读音');
       fc.querySelector('.rear').removeAttribute('aria-hidden'); fc.querySelector('.front').setAttribute('aria-hidden', 'true');
-      [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { s: 0.94 }); });
-      sound.play(wordKey(w));
+      [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { dy: 6, delay: ms('press') }); });  // 翻过来了再出来
+      speak();
     };
     fc.onclick = () => back ? say() : open();
     fc.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fc.click(); } };
     // 记住了：往前翻走；还不熟：缩回去，放到这叠卡片的最后
-    $('#yes').onclick = () => { if (busy) return; busy = true; q.shift(); show(1); };
+    $('#yes').onclick = () => { if (busy) return; busy = true; sound.stop(); q.shift(); show(1); };
     $('#no').onclick = async () => {
-      if (busy) return; busy = true;
+      if (busy) return; busy = true; sound.stop();
       await finished(animate(fc, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-18px) scale(.9)' }], { t: 'swap', e: 'in', fill: 'forwards' }));
       if (!ctx.alive()) return;
+      fc.style.opacity = 0;
       q.push(q.shift()); show(1);
     };
   }
@@ -141,8 +143,8 @@ function write(box, ws, others, u, ctx) {
         <div class="slots en" lang="en">${[...target].map(c => /[a-z]/.test(c) ? '<span class="slot"><b></b></span>' : `<span class="slot gap">${c === ' ' ? '' : esc(c)}</span>`).join('')}</div>
         <button class="sbtn mid" id="say"><span class="c">${icon('speaker')}</span>听原声</button></div>
         <p class="tip flat">按顺序点字母，拼出这个词</p>
-        <div class="keys en">${keys.map(x => `<button class="key" data-k="${x.k}">${esc(x.c)}</button>`).join('')}</div>
-        <div class="nav two-up"><button class="btn" id="del">${icon('del')}删一个</button><button class="btn" id="skip">看怎么拼</button></div>`, dir);
+        <div class="keys en">${keys.map(x => `<button class="key" data-k="${x.k}"><b>${esc(x.c)}</b></button>`).join('')}</div>
+        <div class="nav two-up"><button class="btn" id="del">${icon('del')}删一个</button><button class="btn" id="skip">看怎么拼</button><button class="btn main" id="more" hidden>下一个${icon('next')}</button></div>`, dir);
     sh.count(`${i + 1} / ${ws.length}`);
     const pane = sh.q, $ = s => pane.querySelector(s), slots = [...pane.querySelectorAll('.slot:not(.gap)')];
     const keyEl = x => pane.querySelector(`[data-k="${x.k}"]`);
@@ -154,53 +156,58 @@ function write(box, ws, others, u, ctx) {
     }
     const state = () => {
       keys.forEach(x => { keyEl(x).disabled = locked || typed.includes(x); });
-      $('#del').disabled = !typed.length || locked; $('#skip').disabled = locked;
+      $('#del').disabled = !typed.length || locked; $('#skip').disabled = locked; cursor();
     };
+    const cursor = () => slots.forEach((s, n) => s.classList.toggle('cur', !locked && n === typed.length));
     const verdict = v => slots.forEach(s => { s.classList.toggle('good', v === 'good'); s.classList.toggle('bad', v === 'bad'); });
     const put = (n, c) => { stopFly(slots[n].firstChild); slots[n].firstChild.textContent = c; return slots[n].firstChild; };
-    // 删掉、拼错：字母回到下面的键上
+    // 删掉、拼错：字母飞回下面的键上，键自己不动
     function unput() {
-      const n = typed.length - 1, x = typed.pop(), b = slots[n].firstChild, r = flyRect(b);
+      const n = typed.length - 1, x = typed.pop(), b = slots[n].firstChild, r = flyRect(b), size = parseFloat(getComputedStyle(b).fontSize);
       stopFly(b); b.textContent = ''; state();
-      const k = keyEl(x), kr = k.getBoundingClientRect();
-      if (!reduced()) animate(k, [{ transform: `translate(${r.left + r.width / 2 - kr.left - kr.width / 2}px,${r.top + r.height / 2 - kr.top - kr.height / 2}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { t: 'move', e: 'move' });
+      fly(r, keyEl(x).firstChild, size);
     }
     $('#say').onclick = () => $('#say').classList.contains('on') ? sound.stop() : say();
     $('#del').onclick = () => { if (!locked && typed.length) unput(); };
-    const next = async ms => { await wait(ms); if (alive()) { i++; show(); } };
+    const next = async t => { await wait(t); if (alive()) { i++; show(); } };
+    // 看怎么拼：拼好、读一遍就停着，看够了自己点“下一个”
     $('#skip').onclick = async () => {
       if (locked) return;
       locked = true; state(); ctx.save({ i: i + 1, right });
-      letters.forEach((c, n) => { const same = typed[n]?.c === c, b = put(n, c); if (!same) enter(b, { dy: 8, delay: n * 30 }); });
+      letters.forEach((c, n) => { const same = typed[n]?.c === c, b = put(n, c); if (!same) enter(b, { dy: 8, delay: n * ms('step') }); });
       verdict('good');
-      await say(); if (!alive()) return;
-      next(1200);
+      $('#del').hidden = $('#skip').hidden = true; $('#more').hidden = false; enter($('#more'), { dy: 6 });
+      $('#more').onclick = () => { $('#more').onclick = null; sound.stop(); i++; show(); };
+      say();
     };
     keys.forEach(x => keyEl(x).onclick = async () => {
       if (locked || typed.includes(x) || typed.length >= letters.length) return;
-      const r = keyEl(x).getBoundingClientRect();
+      const kb = keyEl(x).firstChild, r = kb.getBoundingClientRect();
       const b = put(typed.length, x.c);
       typed.push(x);
       const full = typed.length === letters.length;
       if (full) locked = true;
       state();
-      const flown = fly(r, b);
+      const flown = fly(r, b, parseFloat(getComputedStyle(kb).fontSize));
       if (!full) return;
       const ok = typed.map(t => t.c).join('') === letters.join('');
       if (ok) { right++; ctx.save({ i: i + 1, right }); store.record('w:' + wordKey(w), 100); }
       await flown; if (!alive()) return;
       verdict(ok ? 'good' : 'bad'); sound.ding(ok);
       if (ok) {
-        slots.forEach((s, n) => animate(s.firstChild, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], { t: 'move', delay: n * 35 }));
+        slots.forEach((s, n) => animate(s.firstChild, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], { t: 'move', delay: n * ms('step') }));
         await wait(500); if (!alive()) return;
         await say(); if (!alive()) return;
         next(400);
       } else {
-        toast('拼错啦，听一听，再拼一次');
-        shake($('.slots')); say();
+        // 前面拼对的留着，只把从第一个错的开始退回去
+        const good = typed.findIndex((t, n) => t.c !== letters[n]);
+        verdict(); slots.forEach((s, n) => s.classList.add(n < good ? 'good' : 'bad'));
+        toast(good ? '后面几个不太对，听一听，再拼' : '拼错啦，听一听，再拼一次');
+        slots.slice(good).forEach(s => shake(s)); say();
         await wait(900); if (!alive()) return;
         verdict(); locked = false;
-        while (typed.length) unput();
+        while (typed.length > good) unput();
       }
     });
     state(); say();
@@ -210,14 +217,14 @@ function write(box, ws, others, u, ctx) {
 
 function use(box, ws, others, u, ctx) {
   const { alive } = ctx;
-  const qs = ctx.saved?.qs || shuffle(ws.filter(w => w.ex && new RegExp(`\\b${w.en}\\b`, 'i').test(w.ex)));
+  let qs = ctx.saved?.qs || shuffle(ws.filter(w => w.ex && new RegExp(`\\b${w.en}\\b`, 'i').test(w.ex)));
   if (!qs.length) { box.innerHTML = '<p class="empty">这个单元还没有句子填空练习</p>'; return; }
   let { i = 0, right = 0 } = ctx.saved || {}, miss = false, sh;
   function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
     if (i) ctx.save({ qs, i, right });
-    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; qs.opts = null; start(); });
+    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; qs = shuffle(qs); start(); });
     const w = qs[i], re = new RegExp(`\\b${w.en}\\b`, 'i');
     const pool = [...ws, ...others].filter(x => x !== w && x.en.toLowerCase() !== w.en.toLowerCase());
     const opts = (qs.opts ??= {})[i] ??= shuffle([w, ...shuffle(pool).slice(0, 2)]);  // 换去别处再回来，还是这几个选项
@@ -225,18 +232,18 @@ function use(box, ws, others, u, ctx) {
     let locked = false;
     change(sh.q, `<div class="card center-t"><div class="pic">${picHtml(w.pic)}</div><div class="big en" lang="en">${esc(parts[0])}<span class="blank"><b class="wait" aria-hidden="true">${esc(w.ex.match(re)[0])}</b></span>${esc(parts[1] || '')}</div><div class="zh">${esc(w.exCn || '')}</div></div>
       <p class="tip">选一个词，填进句子里</p>
-      <div class="wgrid tri">${opts.map((o, k) => `<button class="wcard" data-o="${k}"><span class="p">${picHtml(o.pic)}</span><span class="e en">${esc(o.en)}</span><span class="c">${esc(o.cn)}</span></button>`).join('')}</div>`, dir);
+      <div class="wgrid tri">${opts.map((o, k) => `<button class="wcard text" data-o="${k}"><span class="e en">${esc(o.en)}</span></button>`).join('')}</div>`, dir);
     sh.count(`${i + 1} / ${qs.length}`);
     const pane = sh.q;
     pane.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
       if (locked) return;
       const o = opts[+b.dataset.o];
-      if (o !== w) { miss = true; b.classList.add('wrong'); shake(b); sound.ding(false); setTimeout(() => b.classList.remove('wrong'), 700); return; }
+      if (o !== w) { miss = true; b.classList.add('wrong'); b.disabled = true; shake(b); sound.ding(false); return; }
       locked = true;
       b.classList.add('right'); sound.ding(true);
       const bl = pane.querySelector('.blank b');
-      bl.classList.remove('wait'); bl.removeAttribute('aria-hidden');
-      fly(b.querySelector('.e').getBoundingClientRect(), bl);
+      bl.classList.remove('wait'); bl.removeAttribute('aria-hidden'); bl.parentElement.classList.add('good');
+      fly(b.querySelector('.e').getBoundingClientRect(), bl, parseFloat(getComputedStyle(b.querySelector('.e')).fontSize));
       if (!miss) right++;
       ctx.save({ qs, i: i + 1, right });
       miss = false;
@@ -250,13 +257,15 @@ function use(box, ws, others, u, ctx) {
 
 function test(box, ws, others, u, ctx) {
   const { alive } = ctx;
-  const qs = ctx.saved?.qs || shuffle(ws).slice(0, 10);
+  let qs = ctx.saved?.qs || shuffle(ws).slice(0, 10);
+  // 再来一遍：上一轮没考到的先考
+  const redo = () => { const rest = shuffle(ws.filter(w => !qs.includes(w))); return shuffle([...rest, ...shuffle(qs)].slice(0, 10)); };
   let { i = 0, right = 0 } = ctx.saved || {}, sh;
   function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
     if (i) ctx.save({ qs, i, right });
-    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; qs.opts = null; start(); });
+    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; qs = redo(); start(); });
     const w = qs[i];
     const pool = shuffle([...ws, ...others].filter(x => x !== w && x.pic !== w.pic));
     const opts = (qs.opts ??= {})[i] ??= shuffle([w, ...pool.slice(0, 3)]);
@@ -310,4 +319,5 @@ function done(box, right, n, key, ctx, again) {
   change(box, `<div class="done card"><span class="st"></span><h3>答对 ${right} / ${n} 题</h3><div class="zh">${msg}</div>${doneNav(ctx)}</div>`, 1);
   setStars(box.querySelector('.st'), s, 'done', 0);
   bindDone(box, ctx, again);
+  if (key.startsWith('t:')) store.set('wstep:' + key.slice(2), 'read');  // 五步都做完：下次从“读”开始
 }

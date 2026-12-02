@@ -37,6 +37,14 @@ export async function prepareMic() {
   } catch {}
 }
 
+// 要麦克风时系统可能弹出授权框：等了一会儿还没好，才提醒去点“允许”
+export async function recordAsking(opt, onAsk) {
+  const t = setTimeout(onAsk, 250);
+  try { return await record(opt); } finally { clearTimeout(t); }
+}
+// 一句最多录多久：按词数给，短句也留够想一想的时间
+export const secFor = words => Math.max(5, 3 + words * 0.9);
+
 // onLevel(0~1) 用来画音量圈；maxSec 按句子长短给
 export async function record({ maxSec = 8, onLevel } = {}) {
   const c = audioCtx();
@@ -62,14 +70,14 @@ export async function record({ maxSec = 8, onLevel } = {}) {
     if ((heard && quietFor > 1.2) || total > maxSec) stop();
   };
   from.connect(node); node.connect(c.destination);
-  function stop() {
+  function stop(byHand = false) {
     if (stopFn) return; stopFn = true;
     node.disconnect(); try { from.disconnect(node); } catch {} node.onaudioprocess = null;
     const n = chunks.reduce((a, b) => a + b.length, 0), all = new Float32Array(n);
     let o = 0; for (const ch of chunks) { all.set(ch, o); o += ch.length; }
-    done({ samples: all, rate: c.sampleRate, heard: heard && peak > 0.025 });
+    done({ samples: all, rate: c.sampleRate, heard: heard && peak > 0.025, slip: byHand && total < 0.6 });  // slip：刚点开就收回，不算没读
   }
-  return { stop, finished };
+  return { stop: () => stop(true), finished };
 }
 
 // 截掉首尾静音，留一点余量
