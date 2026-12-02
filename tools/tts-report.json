@@ -1,0 +1,79 @@
+{
+"u1a-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Hello, I'm Andy.",
+"dur": 1.62,
+"text": "Hello! I'm Andy."
+},
+"u1a-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Hi, I'm Amy.",
+"dur": 1.78,
+"text": "Hi! I'm Amy."
+},
+"u1a-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Good morning, class.",
+"dur": 1.37,
+"text": "Good morning, class."
+},
+"w-bag": {
+"ok": true,
+"score": 1.0,
+"heard": "Bag.",
+"dur": 0.81,
+"text": "bag"
+},
+"x-bag": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a bag.",
+"dur": 1.45,
+"text": "I have a bag."
+},
+"w-pen": {
+"ok": true,
+"score": 1.0,
+"heard": "Pen.",
+"dur": 0.5,
+"text": "pen"
+},
+"x-pen": {
+"ok": true,
+"score": 1.0,
+"heard": "This is my pen.",
+"dur": 1.21,
+"text": "This is my pen."
+},
+"w-book": {
+"ok": true,
+"score": 1.0,
+"heard": "Book.",
+"dur": 0.65,
+"text": "book"
+},
+"x-book": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book.",
+"dur": 1.05,
+"text": "I have a book."
+},
+"w-ruler": {
+"ok": true,
+"score": 1.0,
+"heard": "Ruler.",
+"dur": 1.05,
+"text": "ruler"
+},
+"x-ruler": {
+"ok": true,
+"score": 1.0,
+"heard": "Here's my ruler.",
+"dur": 1.29,
+"text": "Here's my ruler."
+}
+}

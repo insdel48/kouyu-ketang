@@ -1,0 +1,23 @@
+{
+  "book": {"title": "英语口语 一年级上册", "sub": "广州版（教科版）", "note": "测试内容"},
+  "cast": {
+    "Teacher": {"voice": "serena", "style": "A warm, cheerful primary school English teacher speaking clearly and a little slowly to young children.", "color": "#ffd9a8", "icon": "👩‍🏫"},
+    "Narrator": {"voice": "serena", "style": "A warm, cheerful teacher reading clearly and slowly to young children.", "color": "#ffe9a8", "icon": "📖", "narrator": true},
+    "Andy": {"voice": "aiden", "style": "A cheerful young boy, bright and friendly, speaking clearly and slowly.", "color": "#bfe3ff", "icon": "👦"},
+    "Amy": {"voice": "serena", "style": "A cheerful little girl, sweet and lively, speaking clearly and slowly.", "color": "#ffc9de", "icon": "👧"}
+  },
+  "units": [
+    {"id": "u1", "no": "Unit 1", "title": "Hello!", "cn": "你好", "lessons": [
+      {"id": "u1a", "title": "Let's talk", "lines": [
+        {"who": "Andy", "en": "Hello! I'm Andy.", "cn": "你好！我是安迪。"},
+        {"who": "Amy", "en": "Hi! I'm Amy.", "cn": "嗨！我是艾米。"},
+        {"who": "Teacher", "en": "Good morning, class.", "cn": "早上好，同学们。"}
+      ]}
+    ], "words": [
+      {"en": "bag", "cn": "书包", "pic": "🎒", "ex": "I have a bag.", "exCn": "我有一个书包。"},
+      {"en": "pen", "cn": "钢笔", "pic": "🖊️", "ex": "This is my pen.", "exCn": "这是我的钢笔。"},
+      {"en": "book", "cn": "书", "pic": "📕", "ex": "I have a book.", "exCn": "我有一本书。"},
+      {"en": "ruler", "cn": "尺子", "pic": "📏", "ex": "Here's my ruler.", "exCn": "这是我的尺子。"}
+    ]}
+  ]
+}
