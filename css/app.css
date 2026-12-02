@@ -63,11 +63,7 @@ svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentCo
 .bar small { display: block; font-size: 14px; color: var(--mute); font-weight: 400; }
 .back { color: var(--ink); width: 48px; height: 48px; border-radius: 50%; background: var(--card); display: grid; place-items: center; box-shadow: var(--shadow); font-size: 22px; }
 .pill { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--mute); background: var(--card); border-radius: 99px; padding: 6px 12px; white-space: nowrap; }
-.pill.ready { color: var(--good); }
-.pill.loading { color: var(--sky); }
-.pill.err { color: var(--bad); background: light-dark(#ffe6e6, #422228); box-shadow: inset 0 0 0 1.5px var(--bad); }
 .pill.btn-pill { box-shadow: var(--shadow); color: var(--ink); font-weight: 700; }
-button.pill:not(.err):not(.btn-pill) { cursor: default; }
 
 /* 首次下载/错误提示条（就绪后自动隐藏） */
 .banner { background: light-dark(#fff0c7, #28315a); color: var(--ink); border-radius: 16px; padding: 10px 14px; font-size: 14px; line-height: 1.45; margin: 4px 0 12px; text-align: center; }
@@ -104,7 +100,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 .ctrl { display: flex; justify-content: center; align-items: center; gap: clamp(16px, 6vw, 48px); }
 .sbtn { display: grid; justify-items: center; gap: 6px; font-size: 15px; color: var(--mute); }
 .sbtn .c { width: 64px; height: 64px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 28px; color: var(--sky); }
-.sbtn[disabled] { opacity: .35; }
+.sbtn[disabled] { visibility: hidden; }  
 .sbtn.on .c { background: var(--sky); color: #fff; }
 .mic { position: relative; display: grid; justify-items: center; gap: 8px; font-weight: 700; }
 .mic .c { width: 96px; height: 96px; border-radius: 50%; background: var(--coral); color: #fff; display: grid; place-items: center; font-size: 40px; box-shadow: 0 6px 0 #c94a22, 0 10px 24px #ff6a3d66; }
@@ -128,6 +124,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 .tip { color: var(--mute); font-size: 15px; text-align: center; }
 .tip .i { vertical-align: -3px; }
 
+#prev.btn[disabled] { visibility: hidden; }
 .nav { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
 .btn { text-decoration: none; min-height: 52px; padding: 0 22px; border-radius: 99px; background: var(--card); box-shadow: var(--shadow); font-weight: 700; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
 .btn.main { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #1f56c8; }
@@ -184,6 +181,7 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 .done .stars { font-size: 48px; }
 .done h3 { margin: 0; font-size: 26px; }
 
+.has-sheet .toast { bottom: calc(var(--sheet-h, 0px) + 12px); }
 .toast { position: fixed; left: 0; right: 0; width: fit-content; margin: 0 auto; pointer-events: none; bottom: calc(24px + env(safe-area-inset-bottom)); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 16px; font-size: 16px; line-height: 1.45; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
 .empty { text-align: center; color: var(--mute); padding: 40px 0; display: grid; gap: 14px; justify-items: center; }
 
@@ -204,14 +202,16 @@ body.reading { overflow: hidden; }
 .rbtn { min-width: 48px; height: 48px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); display: inline-grid; place-items: center; font-size: 20px; color: var(--ink); text-decoration: none; }
 .rbtn.wide { display: inline-flex; justify-content: center; gap: 6px; padding: 0 12px; font-size: 15px; font-weight: 700; }
 .rbtn.wide .i { font-size: 20px; }
-.rbtn .ic, .rbtn .tx { display: inline-grid; }
-.rbtn .tx { min-width: 2.1em; }
 .rbtn.on { background: var(--sky); color: #fff; }
 .modes { position: relative; display: flex; gap: 4px; background: var(--card); border-radius: 16px; padding: 4px; box-shadow: var(--shadow); }
 .modes button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-weight: 700; font-size: 16px; color: var(--mute); }
 .modes button .i { font-size: 22px; }
+.modes .ic, .modes .tx { display: inline-grid; place-items: center; }
+.modes [data-m=play] .tx { min-width: 3em; }
 .modes button.on { color: var(--sun-ink); }
-.modes button[aria-disabled=true] { opacity: .4; }
+/* 表演时：会打断的都收起来 */
+.acting .pgbtn, .acting .ropts { visibility: hidden; opacity: 0; }
+.acting .rfoot { opacity: .5; }
 .ropts { display: flex; gap: 6px; margin-left: auto; }
 .rstage { position: relative; display: grid; place-items: center; touch-action: pan-y; padding: 6px 0; user-select: none; -webkit-user-select: none; }
 .lift { transition: transform var(--t-move) var(--e-move); }
@@ -262,13 +262,14 @@ body.reading { overflow: hidden; }
 .sline .big { margin: 0; font-size: clamp(26px, 4.6vw, 40px); }
 .spic { font-size: 48px; }
 /* 按钮居中不动，结果的位置一直留着：分数出来时什么都不挪 */
-.sctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin-top: 12px; min-height: 112px; }
+.sctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin-top: 12px; min-height: 148px; }
 .sbtns { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 34px); }
 .sbtns .sbtn { min-width: 64px; } .sbtns .mic { min-width: 80px; }
 .sctrl .mic .c { width: 80px; height: 80px; }
 .sctrl .mic .ring { width: 80px; height: 80px; margin-left: -40px; }
 .sres { text-align: center; display: grid; gap: 2px; }
 .sres .stars { font-size: 28px; }
+.nextline { min-height: 44px; margin-top: 4px; justify-self: center; padding: 0 16px; }
 .sres .praise { font-size: 16px; line-height: 1.3; }
 .sres .score { font: 700 15px var(--zh); }
 .sres .score.good { color: var(--good); } .sres .score.ok { color: var(--ok); } .sres .score.bad { color: var(--bad); }
@@ -285,7 +286,9 @@ body.reading { overflow: hidden; }
 .cover-big img { width: min(240px, 60vw); aspect-ratio: 1414 / 2000; border-radius: 6px 14px 14px 6px; box-shadow: 0 10px 30px #0004, inset 8px 0 0 #0002; background: #fff8; display: block; opacity: 0; transition: opacity var(--t-swap) var(--e-out); }
 .cover-big img.in { opacity: 1; }
 .big-btn { min-height: 64px; font-size: 20px; padding: 0 30px; }
-.gate { margin-top: 20px; text-align: center; }
+.gate { margin-top: 20px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.mt { margin-top: 22px; }
+.tip.note { margin-top: 28px; }
 .unit-main { display: grid; gap: 4px; color: inherit; text-decoration: none; }
 .unit .btn-pill { justify-self: start; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 /* 窄一点的屏：顶栏固定两行（返回＋右边按钮一行，四种用法一行），按钮增减时书不跳 */
@@ -297,14 +300,15 @@ body.reading { overflow: hidden; }
 }
 @media (max-width: 640px) {
   .modes button { padding: 0 6px; } .modes button span { font-size: 14px; white-space: nowrap; }
-  .rbtn.wide > span:not(.ic) { display: none; } .rbtn.wide { padding: 0 10px; }
+  .rbtn.wide { padding: 0 9px; font-size: 14px; gap: 4px; }
   .pgbtn { width: 40px; height: 70px; margin-top: -35px; font-size: 24px; background: light-dark(#fff7, #1f2745aa); }
   .sctrl { grid-template-columns: 1fr; }
   .sbtns { grid-column: 1; }
-  .sres { min-height: 92px; align-content: center; }
+  .sres { min-height: 146px; align-content: center; }
 }
-@media (max-width: 360px) and (min-height: 601px) { .modes button .i, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
-@media (max-width: 900px) and (max-height: 600px) { .rbtn.wide > span:not(.ic), .modes button span { display: none; } .rbtn.wide { padding: 0 10px; } }
+@media (max-width: 360px) and (min-height: 601px) { .modes button .ic, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
+@media (max-width: 360px) { .rbtn.wide .i { display: none; } }
+@media (max-width: 900px) and (max-height: 600px) { .modes button, .rbtn.wide { padding: 0 8px; font-size: 14px; gap: 3px; } .modes button .i, .rbtn.wide .i { font-size: 17px; } }
 @media (orientation: landscape) and (max-height: 600px) {
   .rbar { padding: 4px 8px; } .rbtn, .modes button { height: 40px; min-height: 40px; }
   .sline .big { font-size: 26px; } .sctrl { min-height: 96px; margin-top: 4px; }

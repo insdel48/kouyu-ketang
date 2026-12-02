@@ -38,3 +38,9 @@ export const cast = who => book.cast[who] || book.cast.Teacher;
 export const picHtml = (pic, size) => pic?.startsWith('pics/')
   ? `<img class="pimg" src="icons/${pic}" alt=""${size ? ` style="width:${size};height:${size}"` : ''}>`
   : String(pic ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 全书的读音文件名（和 tools/items.py、tools/check.mjs 一致）
+export function audioKeys() {
+  const out = new Set(info.keys());
+  for (const u of book.units) for (const w of u.words || []) if (w.ex) out.add(exKey(w));
+  return [...out];
+}

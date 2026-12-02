@@ -1,7 +1,7 @@
 {
   "name": "口语小课堂",
   "short_name": "口语小课堂",
-  "description": "跟着课本学英语：听课文、跟读打分、背课文、学单词",
+  "description": "翻开课本学英语：点读、听整页、跟读打分、分角色表演、单词游戏",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

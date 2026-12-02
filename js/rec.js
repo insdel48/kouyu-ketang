@@ -1,5 +1,6 @@
 // 录音：麦克风只申请一次；说完自动停（静音约 1.2 秒），也可以再点一下停。
 // 录下来的声音一份 16kHz 给打分，一份原采样率给“听我的录音”。
+import { awake } from './awake.js';
 let ctx, stream, src;
 
 export function audioCtx() {
@@ -18,9 +19,24 @@ async function mic() {
   await asking;
 }
 
+// 切走、锁屏就放开麦克风，回来用的时候再要
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !stream) return;
+  stream.getTracks().forEach(t => t.stop()); stream = src = null;
+});
+
+// 进“跟读”“表演”时就把麦克风要好，别等孩子开口了才弹出来。之前拒绝过的不再弹
+export async function prepareMic() {
+  try {
+    const p = await navigator.permissions?.query({ name: 'microphone' });
+    if (p?.state === 'prompt') await mic();
+  } catch {}
+}
+
 // onLevel(0~1) 用来画音量圈；maxSec 按句子长短给
 export async function record({ maxSec = 8, onLevel } = {}) {
   const c = audioCtx();
+  awake();
   await mic();
   src ??= c.createMediaStreamSource(stream);
   const from = src;

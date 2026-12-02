@@ -48,7 +48,8 @@ export function makeSheet(el, { icon, onClose, onMove }) {
     el.classList.remove('dragging');
     const away = e.type === 'pointerup' && (v > 0.5 || (v > -0.2 && y > Math.min(90, el.offsetHeight * 0.35)));
     void el.offsetHeight;  // 交回给过渡：从手指松开的位置接着走
-    if (away) onClose(); else el.style.transform = '';
+    if (away) onClose();
+    if (open) el.style.transform = '';
   };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
 

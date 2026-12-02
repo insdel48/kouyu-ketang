@@ -17,15 +17,26 @@ async function decrypt(key, buf) {
 }
 
 // 链接里带了钥匙：先用 book/check.bin 验证，对了才存下，然后把钥匙从地址栏去掉
+// 微信里打开的先留着：微信里存的别的浏览器看不到，家长点“在浏览器打开”时钥匙还要跟着地址走
+export const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
 export async function takeKeyFromLink() {
   const m = location.hash.match(/^#k=([A-Za-z0-9_-]{40,})/);
   if (!m) return null;
-  history.replaceState(null, '', location.pathname + location.search);
+  if (!inWeChat) history.replaceState(null, '', location.pathname + location.search);
+  return takeKey(m[1]);
+}
+// 从桌面图标打开、存的东西和浏览器不通时：把复制好的家庭链接粘贴进来
+export const takeKeyFromText = t => { const m = String(t).match(/[#?&]k=([A-Za-z0-9_-]{40,})/); return m ? takeKey(m[1]) : Promise.resolve(null); };
+// 返回 true 装好了；false 钥匙不对；'net' 没连上网，验不了
+async function takeKey(raw) {
+  let buf;
+  try { buf = await (await fetch('book/check.bin')).arrayBuffer(); } catch { return 'net'; }
   try {
-    const key = await importKey(m[1]);
-    const txt = new TextDecoder().decode(await decrypt(key, await (await fetch('book/check.bin')).arrayBuffer()));
+    const key = await importKey(raw);
+    const txt = new TextDecoder().decode(await decrypt(key, buf));
     if (txt !== 'kouyu') throw new Error('bad');
-    try { localStorage.setItem(K, m[1]); } catch {}
+    try { localStorage.setItem(K, raw); } catch {}
+    navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
     keyP = Promise.resolve(key);
     return true;
   } catch { return false; }
@@ -55,13 +66,15 @@ export function pageUrl(n) {
   return urls.get(n);
 }
 
-// 空闲时把整本书依次下载下来（后台脚本会存到本机），之后翻页不用等、不联网也能看
-let prefetching = false;
-export async function prefetchAll(total, first = []) {
-  if (prefetching || !hasKey()) return;
+// 空闲时把整本书和全部读音依次下载下来（后台脚本会存到本机），之后翻页、点读都不用等，不联网也能用。断了网，连上再接着下
+let prefetching = false, fetched = new Set();
+export async function prefetchAll(files) {
+  if (prefetching || !hasKey() || navigator.connection?.saveData) return;
   prefetching = true;
-  const order = [...new Set([...first, ...Array.from({ length: total }, (_, i) => i + 1)])];
-  for (const n of order) {
-    try { await fetch(pageFile(n)); } catch { break; }
-  }
+  try {
+    for (const f of files) { if (fetched.has(f)) continue;
+      if (!await caches.match(f)) await fetch(f, { priority: 'low' });
+      fetched.add(f); }
+  } catch { addEventListener('online', () => prefetchAll(files), { once: true }); }
+  prefetching = false;
 }

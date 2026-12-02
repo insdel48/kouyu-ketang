@@ -1,22 +1,28 @@
+import { awake } from './awake.js';
 // 播放课文原声（mp3）。同一时间只放一个。
 const el = new Audio();
 el.preload = 'auto';
-let token = 0, pending = null;
+let token = 0, pending = null, onFail = () => {};
+export const setFail = f => { onFail = f; };
+export const playing = () => !!pending;
 export let rate = 1;
 export function setRate(r) { rate = r; el.playbackRate = r; }
 // 停下时让正在等的播放立刻返回 false，调用方就知道被打断了
 export function stop() { token++; el.pause(); pending?.(false); pending = null; }
-export function play(key) {
-  stop();
+// slow：这一次放慢（刚才没读准，带着慢慢读）
+export function play(key, { slow = false } = {}) {
+  stop(); awake();
   const my = token;
   el.src = `audio/${key}.mp3`;
-  el.playbackRate = rate;
+  el.playbackRate = slow ? Math.min(rate, 0.75) : rate;
   return new Promise(res => {
     const end = () => { el.onended = el.onerror = null; if (pending === done) pending = null; res(my === token); };
     const done = ok => { el.onended = el.onerror = null; res(ok); };
     pending = done;
-    el.onended = end; el.onerror = end;
-    el.play().catch(() => { if (my === token) end(); });  // 已经换了下一句：迟到的失败不许动新的那句
+    // 没放出来（多半是没网又还没下过）：当作被打断，告诉孩子一声。换了下一句以后才到的失败不管
+    const fail = () => { if (my !== token) return; stop(); onFail(); };
+    el.onended = end; el.onerror = fail;
+    el.play().catch(fail);
   });
 }
 // 用于提示音：答对/答错，WebAudio 合成，不占文件

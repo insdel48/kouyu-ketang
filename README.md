@@ -6,7 +6,7 @@
 - 课文按 2026 年在用的广州版课本（广州出版社），文字以逐句中英对照为准，故事里谁说哪句按课本页面核对。
 - 读音由本机 Qwen3-TTS 生成：`tools/make-voices.py` 给每个角色造一段参考声音，`tools/tts.py` 按角色克隆生成并用 Qwen3-ASR 听写核对。
 - 课本内容由 `tools/build-book.py` 生成 `data/book.json`；改完依次运行它、`tools/tts.py`、`node tools/check.mjs`。
-- 不收录课本插图和原版录音。
+- 课本页面图只以加密文件发布，不收录原版录音。
 
 ## 电子课本
 - 页面图来自网上的扫描本（较早印次），`tools/book-fetch.py` 下载到 `tools/book-src/`（不进仓库）；与 2026 版不同的字由 `tools/book-patch.py` 按 `tools/patches.json` 在图上改过来。

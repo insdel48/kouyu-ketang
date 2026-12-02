@@ -3,7 +3,8 @@ import { book, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import { change, swap, fly, stopFly, flyRect, shake, enter, slideThumb, animate, finished, reduced } from './motion.js';
-import { drill, esc, icon, setStars, toast, onLeave } from './app.js';
+import { asrBanner, drill, esc, icon, setStars, toast, onLeave } from './app.js';
+import * as asr from './asr.js';
 
 const STEPS = [
   ['read', '读', 'mic'],
@@ -15,7 +16,9 @@ const STEPS = [
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export function wordsView(root, u, step) {
+// 每个单元每一步做到哪儿了：换去别的步骤、回课本看一眼，回来接着做
+const kept = new Map();
+export function wordsView(root, u, step, leaveTo, leaveLabel) {
   const ws = u.words || [];
   if (!ws.length) { root.innerHTML = '<p class="empty">这个单元还没有单词练习</p>'; return; }
   // 其他单元的词，凑选项用
@@ -47,55 +50,68 @@ export function wordsView(root, u, step) {
     const dir = was < 0 ? 0 : Math.sign(STEPS.findIndex(s => s[0] === step) - was);
     change(box, pane, dir);
     shownStep = step;
-    stepDispose = ({ read, remember, write, use, test })[step](pane, ws, others, u, alive) || null;
+    const key = u.id + '/' + step;
+    const at = STEPS.findIndex(s => s[0] === step), nx = STEPS[at + 1];
+    const ctx = {
+      alive,
+      saved: kept.get(key), save: v => kept.set(key, v), clear: () => kept.delete(key),
+      // 做完一步，主按钮直接去下一步；最后一步做完就回去
+      onNext: nx ? { label: '下一步：' + nx[1], go: () => goStep(nx[0]) } : { label: leaveLabel, go: leaveTo },
+    };
+    stepDispose = ({ read, remember, write, use, test })[step](pane, ws, others, u, ctx) || null;
+  }
+  function goStep(id) {
+    history.replaceState(null, '', `#${u.id}/words/${id}`);
+    openStep(id);
   }
 
-  tabs.forEach(b => b.onclick = () => {
-    history.replaceState(null, '', `#${u.id}/words/${b.dataset.s}`);
-    openStep(b.dataset.s);
-  });
+  tabs.forEach(b => b.onclick = () => { if (b.dataset.s !== shownStep) goStep(b.dataset.s); });
   onLeave(() => { stepRun++; stepDispose?.(); stepDispose = null; });
   openStep(step);
 }
 
-function read(box, ws) {
-  return drill(box, ws.map(w => ({ key: wordKey(w), en: w.en, cn: w.cn, pic: w.pic })), { mode: 'word', prefix: 'r:' });
+function read(box, ws, others, u, ctx) {
+  // 打分包只有这一步要用：到这一步才准备、才提示
+  asr.load().catch(() => {});
+  const inner = document.createElement('div'); box.append(inner);
+  const offBanner = asrBanner(box);
+  const off = drill(inner, ws.map(w => ({ key: wordKey(w), en: w.en, cn: w.cn, pic: w.pic })), { start: ctx.saved || 0, onIndex: i => ctx.save(i), onNext: ctx.onNext });
+  return () => { off(); offBanner(); };
 }
 
 // 每一题的外壳：题目在 .q 里左右换，进度只换字
 const qShell = box => { change(box, '<div class="q vstack"></div><p class="tip count"></p>', -1); return { q: box.querySelector('.q'), count: t => swap(box.querySelector('.count'), t) }; };
 
-function remember(box, ws) {
-  let q = shuffle(ws), busy = false, sh;
+function remember(box, ws, others, u, ctx) {
+  let q = ctx.saved || shuffle(ws), busy = false, sh;
   function over() {
-    change(box, `<div class="done card"><span class="st"></span><h3>全部记住啦！</h3><button class="btn main" id="re">${icon('redo')}再翻一遍</button></div>`, 1);
+    change(box, `<div class="done card"><span class="st"></span><h3>全部记住啦！</h3>${doneNav(ctx)}</div>`, 1);
+    ctx.clear();
     setStars(box.querySelector('.st'), 3, 'done', 0);
-    box.querySelector('#re').onclick = () => { q = shuffle(ws); start(); };
+    bindDone(box, ctx, () => { q = shuffle(ws); start(); });
   }
   function start() { sh = qShell(box); show(0); }
   function show(dir) {
     if (!q.length) return over();
-    busy = false;
+    busy = false; ctx.save(q);
     const w = q[0];
     let back = false;
     change(sh.q, `<div class="flip" id="fc" role="button" tabindex="0" aria-label="翻开卡片"><div class="flip-in">
         <div class="card face front"><div class="pic">${picHtml(w.pic)}</div><div class="zh ask">${esc(w.cn)}</div><div class="tip">英语怎么说？点卡片翻开</div></div>
         <div class="card face rear" aria-hidden="true"><div class="pic">${picHtml(w.pic)}</div><div class="big en" lang="en">${esc(w.en)}</div><div class="zh">${esc(w.cn)}</div><div class="tip">${icon('speaker')} 点卡片再听一遍</div></div></div></div>
-      <div class="nav two-up"><button class="btn main" id="flip">翻开看看</button><button class="btn" id="no" hidden>${icon('redo')}还不熟</button><button class="btn main" id="yes" hidden>${icon('check')}记住了</button></div>`, dir);
+      <div class="nav two-up"><button class="btn" id="no" hidden>${icon('redo')}还不熟</button><button class="btn main" id="yes" hidden>${icon('check')}记住了</button></div>`, dir);
     sh.count(`还剩 ${q.length} 张`);
     const $ = s => sh.q.querySelector(s), fc = $('#fc');
-    const say = () => sound.play(wordKey(w));
+    const say = () => sound.playing() ? sound.stop() : sound.play(wordKey(w));
     const open = () => {
       if (back || busy) return;
       back = true; fc.classList.add('turned'); fc.setAttribute('aria-label', '再听一遍读音');
       fc.querySelector('.rear').removeAttribute('aria-hidden'); fc.querySelector('.front').setAttribute('aria-hidden', 'true');
-      if (document.activeElement === $('#flip')) fc.focus();
-      $('#flip').hidden = true; [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { s: 0.94 }); });
+      [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { s: 0.94 }); });
       say();
     };
     fc.onclick = () => back ? say() : open();
     fc.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fc.click(); } };
-    $('#flip').onclick = open;
     // 记住了：往前翻走；还不熟：缩回去，放到这叠卡片的最后
     $('#yes').onclick = () => { if (busy) return; busy = true; q.shift(); show(1); };
     $('#no').onclick = async () => {
@@ -108,19 +124,21 @@ function remember(box, ws) {
   start();
 }
 
-function write(box, ws, others, u, alive) {
-  let i = 0, right = 0, sh;
-  function start() { i = 0; right = 0; sh = qShell(box); show(0); }
+function write(box, ws, others, u, ctx) {
+  const { alive } = ctx;
+  let { i = 0, right = 0 } = ctx.saved || {}, sh;
+  function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    if (i >= ws.length) return done(box, right, ws.length, 'w:' + u.id, start);
+    ctx.save({ i, right });
+    if (i >= ws.length) return done(box, right, ws.length, 'w:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = ws[i], target = w.en.toLowerCase(), letters = [...target].filter(c => /[a-z]/.test(c));
     const extra = shuffle([...'abcdefghijklmnopqrstuvwxyz'].filter(c => !letters.includes(c))).slice(0, letters.length > 6 ? 1 : 2);
     const keys = shuffle([...letters, ...extra].map((c, k) => ({ c, k })));
     let typed = [], locked = false, sayTok = 0;
     change(sh.q, `<div class="card center-t"><div class="pic">${picHtml(w.pic)}</div><div class="zh">${esc(w.cn)}</div>
         <div class="slots en" lang="en">${[...target].map(c => /[a-z]/.test(c) ? '<span class="slot"><b></b></span>' : `<span class="slot gap">${c === ' ' ? '' : esc(c)}</span>`).join('')}</div>
-        <button class="sbtn mid" id="say"><span class="c">${icon('speaker')}</span>听读音</button></div>
+        <button class="sbtn mid" id="say"><span class="c">${icon('speaker')}</span>听原声</button></div>
         <p class="tip flat">按顺序点字母，拼出这个词</p>
         <div class="keys en">${keys.map(x => `<button class="key" data-k="${x.k}">${esc(x.c)}</button>`).join('')}</div>
         <div class="nav two-up"><button class="btn" id="del">${icon('del')}删一个</button><button class="btn" id="skip">看怎么拼</button></div>`, dir);
@@ -146,8 +164,9 @@ function write(box, ws, others, u, alive) {
       const k = keyEl(x), kr = k.getBoundingClientRect();
       if (!reduced()) animate(k, [{ transform: `translate(${r.left + r.width / 2 - kr.left - kr.width / 2}px,${r.top + r.height / 2 - kr.top - kr.height / 2}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { t: 'move', e: 'move' });
     }
-    $('#say').onclick = say;
+    $('#say').onclick = () => $('#say').classList.contains('on') ? sound.stop() : say();
     $('#del').onclick = () => { if (!locked && typed.length) unput(); };
+    slots.forEach((s, n) => s.onclick = () => { while (!locked && typed.length > n) unput(); });  // 点格子里的字母，退回到那一格
     const next = async ms => { await wait(ms); if (alive()) { i++; show(); } };
     $('#skip').onclick = async () => {
       if (locked) return;
@@ -189,14 +208,16 @@ function write(box, ws, others, u, alive) {
   start();
 }
 
-function use(box, ws, others, u, alive) {
-  const qs = shuffle(ws.filter(w => w.ex && new RegExp(`\\b${w.en}\\b`, 'i').test(w.ex)));
+function use(box, ws, others, u, ctx) {
+  const { alive } = ctx;
+  const qs = ctx.saved?.qs || shuffle(ws.filter(w => w.ex && new RegExp(`\\b${w.en}\\b`, 'i').test(w.ex)));
   if (!qs.length) { box.innerHTML = '<p class="empty">这个单元还没有句子填空练习</p>'; return; }
-  let i = 0, right = 0, miss = false, sh;
-  function start() { i = 0; right = 0; sh = qShell(box); show(0); }
+  let { i = 0, right = 0 } = ctx.saved || {}, miss = false, sh;
+  function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, start);
+    ctx.save({ qs, i, right });
+    if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = qs[i], re = new RegExp(`\\b${w.en}\\b`, 'i');
     const pool = [...ws, ...others].filter(x => x !== w && x.en.toLowerCase() !== w.en.toLowerCase());
     const opts = shuffle([w, ...shuffle(pool).slice(0, 2)]);
@@ -226,13 +247,15 @@ function use(box, ws, others, u, alive) {
   start();
 }
 
-function test(box, ws, others, u, alive) {
-  const qs = shuffle(ws).slice(0, 10);
-  let i = 0, right = 0, sh;
-  function start() { i = 0; right = 0; sh = qShell(box); show(0); }
+function test(box, ws, others, u, ctx) {
+  const { alive } = ctx;
+  const qs = ctx.saved?.qs || shuffle(ws).slice(0, 10);
+  let { i = 0, right = 0 } = ctx.saved || {}, sh;
+  function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, start);
+    ctx.save({ qs, i, right });
+    if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = qs[i];
     const pool = shuffle([...ws, ...others].filter(x => x !== w && x.pic !== w.pic));
     const opts = shuffle([w, ...pool.slice(0, 3)]);
@@ -249,7 +272,7 @@ function test(box, ws, others, u, alive) {
       if (tok === sayTok) btn.classList.remove('on');
     }
     const reveal = (b, o) => { b.classList.add('told'); b.setAttribute('aria-label', o.en + ' ' + o.cn); };
-    btn.onclick = say;
+    btn.onclick = () => btn.classList.contains('on') ? sound.stop() : say();
     pane.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
       if (locked) return;
       const o = opts[+b.dataset.o];
@@ -269,15 +292,20 @@ function test(box, ws, others, u, alive) {
   start();
 }
 
-function done(box, right, n, key, again) {
+const doneNav = ctx => `<div class="nav wrap-c"><button class="btn" id="again">${icon('redo')}再来一遍</button><button class="btn main" id="on">${esc(ctx.onNext.label)}${icon('next')}</button></div>`;
+function bindDone(box, ctx, again) {
+  box.querySelector('#again').onclick = again;
+  box.querySelector('#on').onclick = ctx.onNext.go;
+}
+function done(box, right, n, key, ctx, again) {
+  ctx.clear();
   const pct = Math.round(right / n * 100); store.record(key, pct);
   const s = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
   const msg = right === n ? '全答对啦，真厉害！'
     : s === 3 ? '太棒啦，差一点点全对！'
-    : s === 2 ? '很不错，再练一遍就能全对！'
+    : s === 2 ? '很不错，再来一遍就能全对！'
     : '没关系，多听多练就会记住啦！';
-  change(box, `<div class="done card"><span class="st"></span><h3>答对 ${right} / ${n} 题</h3><div class="zh">${msg}</div>
-    <button class="btn main" id="again">${icon('redo')}再练一遍</button></div>`, 1);
+  change(box, `<div class="done card"><span class="st"></span><h3>答对 ${right} / ${n} 题</h3><div class="zh">${msg}</div>${doneNav(ctx)}</div>`, 1);
   setStars(box.querySelector('.st'), s, 'done', 0);
-  box.querySelector('#again').onclick = again;
+  bindDone(box, ctx, again);
 }

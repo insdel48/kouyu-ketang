@@ -7,7 +7,7 @@ import { record, to16k, playSamples, audioCtx } from './rec.js';
 import { words as splitWords } from './scorer.js';
 import { wordsView } from './words.js';
 import { reader } from './reader.js';
-import { hasKey, takeKeyFromLink, pageUrl } from './pages.js';
+import { hasKey, takeKeyFromLink, takeKeyFromText, inWeChat, pageUrl } from './pages.js';
 import { animate, enter, exit, finished, pop, swap, change, countTo, flipY, ghostView, reduced } from './motion.js';
 
 const $ = s => document.querySelector(s);
@@ -25,7 +25,7 @@ const P = {
   abc: '<path d="M3 18l3.5-10L10 18M4.3 14.5h4.4M13 8v10h3a2.5 2.5 0 000-5h-3 2.5a2.2 2.2 0 000-5z"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 13V9M9.5 3h5"/>', redo: '<path d="M4 12a8 8 0 108-8H8M8 1L5 4l3 3"/>',
   eyeOff: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
-  check: '<path d="M5 13l4 4L19 7"/>', down: '<path d="M5 9l7 7 7-7"/>',
+  check: '<path d="M5 13l4 4L19 7"/>', down: '<path d="M5 9l7 7 7-7"/>', autoTurn: '<path d="M4 5.5h9V19H4z"/><path d="M13 5.5l6-2V17l-6 2"/><path d="M15 11h6M18.5 8.5L21 11l-2.5 2.5" stroke-width="1.8"/>',
   del: '<path d="M21 6H9l-6 6 6 6h12a1 1 0 001-1V7a1 1 0 00-1-1z"/><path d="M12 10l4 4M16 10l-4 4"/>',
   card: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8M8 14h5"/>',
   pencil: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
@@ -70,19 +70,19 @@ export const busyText = () => {
   return s.total && s.loaded < s.total ? `下载打分 ${Math.round(s.loaded / s.total * 100)}%` : '准备打分…';
 };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// 没录成音：按这台设备说该怎么办
 export function micErrorMsg(e) {
-  if (e?.message === 'nomic') {
-    return /MicroMessenger/i.test(navigator.userAgent)
-      ? '微信里没法录音，请点右上角菜单，选“在浏览器打开”'
-      : '当前浏览器没法录音，请换系统自带浏览器或 Chrome 打开';
-  }
-  if (e?.name === 'NotFoundError') return '没找到麦克风，请检查平板或耳机有没有接好';
-  return '还没开麦克风权限：点网址最左边的图标，允许用麦克风后再试';
+  if (e?.message === 'nomic') return inWeChat ? '微信里录不了音：点右上角“···”，选“在浏览器打开”' : '这个浏览器录不了音，请爸爸妈妈换 Chrome 或 Safari 打开';
+  if (e?.name === 'NotFoundError') return '没找到麦克风，看看耳机有没有插好';
+  if (e?.name === 'NotReadableError') return '麦克风正被别的软件用着，关掉它再试';
+  return iOS ? '麦克风没打开：请爸爸妈妈在“设置”里允许 Safari 用麦克风'
+    : standalone ? '麦克风没打开：请爸爸妈妈长按桌面图标，在应用信息的权限里允许麦克风'
+    : '麦克风没打开：请爸爸妈妈点网址左边的图标，把麦克风改成“允许”';
 }
 export function asrErrorMsg() {
-  return asr.state.phase === 'error'
-    ? '打分包没下好，请检查网络后点右上角重试'
-    : '这次没打上分，再读一遍吧';
+  return asr.state.phase === 'error' ? '没连上网，这次先不打分，连上网就自动好' : '这次没打上分，再读一遍吧';
 }
 export function avatar(who) {
   const c = cast(who);
@@ -94,27 +94,11 @@ export function onLeave(f) { cleanup.push(f); }
 function leave() { sound.stop(); cleanup.forEach(f => { try { f(); } catch {} }); cleanup = []; }
 
 /* ---------- 打分包状态 ---------- */
-function asrPill() {
-  const el = document.createElement('button'); el.type = 'button'; el.className = 'pill';
-  let last = null;
-  const off = asr.onState(s => {
-    el.classList.toggle('ready', s.phase === 'ready');
-    el.classList.toggle('loading', s.phase === 'loading');
-    el.classList.toggle('err', s.phase === 'error');
-    el.tabIndex = s.phase === 'error' ? 0 : -1;
-    const txt = s.phase === 'ready' ? '✓ 可打分' : s.phase === 'error' ? '打分失败 · 点我重试'
-      : s.phase === 'loading' ? (s.total && s.loaded < s.total ? `下载打分 ${Math.round(s.loaded / s.total * 100)}%` : '准备打分…') : '';
-    swap(el, esc(txt), { jump: s.phase === last });  // 百分比直接跳数，阶段变了才淡换
-    last = s.phase;
-    el.hidden = !txt;
-  });
-  el.onclick = () => asr.state.phase === 'error' && asr.load().catch(() => {});
-  onLeave(off);
-  return el;
-}
-
-function asrBanner() {
+// 只在要打分、又还没准备好的时候出现；准备好了自己收起
+export function asrBanner(host) {
   const el = document.createElement('div'); el.className = 'banner'; el.setAttribute('role', 'status'); el.hidden = true;
+  const text = s => s.phase === 'error' ? '没连上网，打分先歇一会儿，连上网就自动好。听和读照常能用。'
+    : s.total && s.loaded < s.total ? `第一次用打分要下载约 80MB，只下一次：<span class="num">${Math.round(s.loaded / s.total * 100)}</span>%` : '正在准备打分…';
   // 出现、收起时，下面的内容滑过去，不突然一跳
   const show = on => {
     if (el.hidden === !on) return;
@@ -123,24 +107,23 @@ function asrBanner() {
     flipY(below, () => { el.hidden = !on; });
     if (on) enter(el, { dy: -8 });
   };
+  let slow = 0;
   const off = asr.onState(s => {
+    const wait = s.phase === 'loading' || s.phase === 'error';
     el.classList.toggle('err', s.phase === 'error');
-    if (s.phase === 'loading') {
-      el.textContent = s.total && s.loaded < s.total
-        ? `第一次打分要下载约 80MB（${Math.round(s.loaded / s.total * 100)}%），建议连 Wi-Fi，下好以后不联网也能用`
-        : '打分包已下好，正在启动，马上就能打分…';
-    } else if (s.phase === 'error') {
-      el.textContent = '打分包没下下来，请检查网络后点右上角重试（听课文、点读还能正常用）。';
-    }
-    show(s.phase === 'loading' || s.phase === 'error');
+    if (wait) el.innerHTML = text(s);
+    clearTimeout(slow);
+    if (!wait) show(false);
+    else if (!el.hidden || s.phase === 'error' || s.total && s.loaded < s.total) show(true);
+    else slow = setTimeout(() => show(true), 1500);  // 本机已有的，一两秒就好，不闪这一条
   });
-  onLeave(off);
-  return el;
+  host.prepend(el);
+  return () => { off(); clearTimeout(slow); };
 }
 
 /* ---------- 读单词：跟读 + 打分 ---------- */
 // items: [{key, en, cn, pic?}]；prefix: 成绩存储前缀
-export function drill(root, items, { prefix = 'r:', start = 0 } = {}) {
+export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {}, onNext } = {}) {
   let idx = Math.min(start, items.length - 1), last = null, done = false;
   let busy = false, starting = false, rec = null, mine = null, playing = null, playToken = 0, closed = false;
   const scoreKey = it => prefix + it.key;
@@ -153,18 +136,20 @@ export function drill(root, items, { prefix = 'r:', start = 0 } = {}) {
 
   async function playOrig(guideAfter = false) {
     if (busy || rec || starting || closed) return;
+    if (!guideAfter && $$('#orig')?.classList.contains('on')) return stopAll();  // 正放着，再点就停
     const it = items[idx];
     stopAll();
     const my = ++playToken;
     $$('#orig')?.classList.add('on');
     $$('#mic')?.classList.remove('guide');
-    const ok = await sound.play(it.key);
+    const ok = await sound.play(it.key, { slow: last?.score < 60 });  // 刚才没读准：放慢带读
     if (my !== playToken || closed) return;
     $$('#orig')?.classList.remove('on');
     if (ok && guideAfter && !last) $$('#mic')?.classList.add('guide');
   }
   async function playMine() {
     if (busy || rec || starting || closed || !mine) return;
+    if (playing) return stopAll();
     stopAll();
     const my = ++playToken;
     $$('#mine')?.classList.add('on');
@@ -209,11 +194,13 @@ export function drill(root, items, { prefix = 'r:', start = 0 } = {}) {
   function card(dir) {
     const it = items[idx];
     const slot = $$('.slot-card');
-    change(slot, `<div class="card tap" title="点一下听原声">
+    change(slot, `<div class="card tap" role="button" tabindex="0" aria-label="听原声">
         ${it.pic ? `<div class="pic">${picHtml(it.pic)}</div>` : ''}
         <div class="big en center-t" lang="en">${splitWords(it.en).map((w, i) => `<span class="w" style="--i:${Math.min(i, 8)}">${esc(w.show)}</span>`).join(' ')}</div>
         <div class="zh center-t">${esc(it.cn)}</div></div>`, dir);
     slot.querySelector('.card').onclick = () => playOrig(false);
+    slot.querySelector('.card').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playOrig(false); } };
+    onIndex(idx);
     $$('#mic').classList.remove('guide');
     label(idleLabel()); micIcon('mic');
     $$('#mine').disabled = !mine;
@@ -319,12 +306,12 @@ export function drill(root, items, { prefix = 'r:', start = 0 } = {}) {
     change(root, `<div class="done card"><span class="st"></span><h3>${allDone ? '单词全读完啦！' : `还有 ${items.length - got.length} 个没读`}</h3>
       <div class="zh">${got.length ? `平均 ${avg} 分` : '还没开始读，点下面去试试吧'}</div>
       <div class="nav wrap-c">
-        <button class="btn" id="again">${icon('redo')}从头再来</button>
-        ${allDone ? '' : '<button class="btn main" id="miss">去读剩下的</button>'}
-        <button class="btn ${allDone ? 'main' : ''}" id="home">回到课本</button></div></div>`, 1);
+        <button class="btn" id="again">${icon('redo')}再来一遍</button>
+        ${allDone ? `<button class="btn main" id="on">${esc(onNext.label)}${icon('next')}</button>` : '<button class="btn main" id="miss">去读剩下的</button>'}</div></div>`, 1);
+    onIndex(0);
     setStars(root.querySelector('.st'), st, 'done', 0);
     $$('#again').onclick = () => go(0);
-    $$('#home').onclick = () => { location.hash = document.querySelector('.bar .back').getAttribute('href'); };
+    const o = $$('#on'); if (o) o.onclick = onNext.go;
     const m = $$('#miss'); if (m) m.onclick = () => go(keys.findIndex(k => store.best(k) == null));
   }
   const dispose = () => { closed = true; rec?.stop(); stopAll(); offAsr(); };
@@ -338,25 +325,34 @@ function home() {
   const keyOk = hasKey();
   const last = store.get('page', 1);
   const total = book.units.reduce((a, u) => a + store.stars(unitKeys(u)), 0);
+  const units = keyOk ? book.units : book.units.filter(u => u.words?.length);
+  const inner = u => `<span class="no">${esc(u.no)}</span><span class="t en" lang="en">${esc(u.title)}</span><span class="cn">${esc(u.cn)}</span>`;
   app.innerHTML = `<header class="hero"><div class="wrap">
       <div><h1>口语小课堂</h1><p>翻开课本，点一点就会读</p>
         <div class="bookcard"><span><b>${esc(book.book.title)}</b><span>${esc(book.book.sub)}</span></span></div>
-        <span class="total">★ 已得 <span class="num" id="total"></span> / ${book.units.length * 3} 颗星</span></div>
-      <a class="cover-big" href="${keyOk ? '#p' + last : '#'}">${keyOk ? '<img alt="课本封面">' : heroArt()}</a></div></header>
+        ${total ? `<span class="total">★ 已得 <span class="num" id="total"></span> 颗星</span>` : ''}</div>
+      ${keyOk ? `<a class="cover-big" href="#p${last}" aria-label="打开课本"><img alt="课本封面"></a>` : heroArt()}</div></header>
     <main class="wrap">
-      ${keyOk ? `<div class="center" style="margin-top:22px"><a class="btn main big-btn" href="#p${last}">${icon('book')}${last > 3 ? `接着读 第 ${last - 3} 页` : '打开课本'}</a></div>` :
-        `<div class="card gate"><b>请用家长发的链接打开一次</b><p class="zh">课本页面只给自己家看，用家长链接打开过一次以后，这台设备就能一直用。</p></div>`}
-      <h2 class="sec">单元</h2>
-      <div class="units">${book.units.map(u => `<div class="unit">
-        <a class="unit-main" href="${keyOk ? '#p' + u.pages[0] : '#'}"><span class="no">${esc(u.no)}</span>
-        <span class="t en" lang="en">${esc(u.title)}</span><span class="cn">${esc(u.cn)}</span></a>
+      ${inWeChat ? `<div class="card gate"><b>点右上角“···”，选“在浏览器打开”</b><p class="zh">微信里录不了音，也记不住课本。换到浏览器打开，以后直接点开就能用。</p></div>` : ''}
+      ${keyOk ? `<div class="center mt"><a class="btn main big-btn" href="#p${last}">${icon('book')}${last > 3 ? `接着读 第 ${last - 3} 页` : '打开课本'}</a></div>`
+        : inWeChat ? '' : `<div class="card gate"><b>第一次用，请爸爸妈妈把课本装进来</b><p class="zh">复制家里收到的课本链接，回到这里点一下。装好以后，这台设备一直能用。</p><button class="btn main big-btn" id="paste">粘贴课本链接</button></div>`}
+      <h2 class="sec">${keyOk ? '单元' : '先玩玩单词游戏'}</h2>
+      <div class="units">${units.map(u => `<div class="unit">
+        ${keyOk ? `<a class="unit-main" href="#p${u.pages[0]}">${inner(u)}</a>` : `<div class="unit-main">${inner(u)}</div>`}
         <span class="foot"><span class="pics">${(u.words || []).slice(0, 6).map(w => picHtml(w.pic)).join('')}</span><span class="us" data-u="${u.id}"></span></span>
         ${u.words?.length ? `<a class="pill btn-pill" href="#${u.id}/words">${icon('abc')} 单词游戏</a>` : ''}</div>`).join('')}</div>
-      <p class="tip" style="margin-top:28px">${esc(book.book.note || '')}</p></main>`;
+      <p class="tip note">${esc(book.book.note || '')}</p></main>`;
+  const pb = $('#paste');
+  if (pb) pb.onclick = async () => {
+    let t = '';
+    try { t = await navigator.clipboard.readText(); } catch { toast('没读到剪贴板，请点“允许粘贴”再试一次', 4500); return; }
+    keyToast(await takeKeyFromText(t) ?? 'none');
+    if (hasKey()) route();
+  };
   // 从书里回来，新得的星星当面亮起来
   const seen = homeSeen;
   homeSeen = { total, units: Object.fromEntries(book.units.map(u => [u.id, store.stars(unitKeys(u))])) };
-  countTo($('#total'), total, Math.min(total, seen?.total ?? total));
+  if (total) countTo($('#total'), total, Math.min(total, seen?.total ?? total));
   app.querySelectorAll('.us').forEach(el => setStars(el, homeSeen.units[el.dataset.u], 'u', Math.min(homeSeen.units[el.dataset.u], seen?.units[el.dataset.u] ?? 3)));
   if (!keyOk) return;
   pageUrl(1).then(async u => { const img = app.querySelector('.cover-big img'); if (!img) return; img.src = u; await img.decode(); img.classList.add('in'); }).catch(() => {});
@@ -369,6 +365,12 @@ function home() {
   [last, last + 1].forEach(p => pageUrl(p).catch(() => {}));
 }
 let homeSeen = null, origin = null;
+function keyToast(r) {
+  if (r === true && !inWeChat) toast('课本装好了，以后直接打开就能用', 4000);
+  if (r === false) toast('这个链接打不开课本，请让家长重新发一次', 5000);
+  if (r === 'net') toast('没连上网，连上以后再打开一次链接', 5000);
+  if (r === 'none') toast('没找到课本链接：先长按家里收到的链接，点“复制”，再回来点这里', 6000);
+}
 const unitKeys = u => unitSpots(u).map(id => 'r:' + id);
 
 function bar(title, sub, backTo) {
@@ -376,12 +378,11 @@ function bar(title, sub, backTo) {
 }
 
 // 单词游戏（读记写用练），从书页或首页进入，返回回到这个单元的书页
+let wordsFrom = null;  // 从哪儿进来的：课本或首页，返回就回哪儿
 function wordsPage(u, step) {
-  app.innerHTML = `${bar('单词游戏', u.no + ' · ' + u.title, hasKey() ? '#p' + store.get('page', u.pages[0]) : '#')}<main class="wrap"><div id="v" class="vstack top"></div></main>`;
-  app.querySelector('.bar .wrap').append(asrPill());
-  app.querySelector('main').prepend(asrBanner());
-  asr.load().catch(() => {});
-  wordsView($('#v'), u, step);
+  const to = wordsFrom ?? '#';
+  app.innerHTML = `${bar('单词游戏', u.no + ' · ' + u.title, to)}<main class="wrap"><div id="v" class="vstack top"></div></main>`;
+  wordsView($('#v'), u, step, () => { location.hash = to; }, to === '#' ? '回到首页' : '回到课本');
 }
 
 /* ---------- 页面切换 ---------- */
@@ -400,9 +401,11 @@ function route() {
   const u = uid && unitById(uid);
   const kind = pm && hasKey() ? 'reader' : u && f === 'words' && u.words?.length ? 'words' : 'home';
   if (kind === 'reader' && view?.kind === 'reader') { view.api.go(+pm[1]); return; }  // 已经在书里：翻过去
+  if (kind === 'home' && view && reloadDue) return reloadOnce();
   const prev = view, from = origin?.isConnected ? origin : null;
   const src = from && from.getBoundingClientRect();
   if (prev?.kind === 'home') homeY = scrollY;
+  if (kind === 'words' && prev && prev.kind !== 'words') wordsFrom = prev.kind === 'reader' ? '#p' + store.get('page', 1) : '#';
   leave();
   const ghost = prev ? ghostView(app) : (app.replaceChildren(), null);
   document.body.classList.toggle('reading', kind === 'reader');
@@ -452,29 +455,38 @@ function heroArt() {
   </svg>`;
 }
 
+// 第一次装好后台脚本要刷新一次，多线程打分才生效。孩子已经点上了就不打断：等切走、或回首页时再刷新
+let touched = false, reloadDue = false;
+addEventListener('pointerdown', () => { touched = true; }, { once: true });
+addEventListener('keydown', () => { touched = true; }, { once: true });
+function reloadOnce() { sessionStorage.setItem('coi', '1'); location.reload(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && reloadDue && view?.kind !== 'words') reloadOnce(); });
+
 // 启动：先认家庭链接里的钥匙（要在后台脚本刷新页面之前做完），再装后台脚本、打开课本
 (async () => {
   const keyRes = await takeKeyFromLink();
   if ('serviceWorker' in navigator && isSecureContext) {
-    // 离线缓存 + 多线程打分：第一次装好后台脚本时自动刷新一次，让跨源隔离生效
+    // 离线缓存 + 多线程打分
     navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-      if (!crossOriginIsolated && !sessionStorage.getItem('coi')) { sessionStorage.setItem('coi', '1'); location.reload(); }
+      if (crossOriginIsolated || sessionStorage.getItem('coi')) return;
+      if (touched) reloadDue = true; else reloadOnce();
     }).catch(() => {});
   }
   try { await loadBook(); } catch {
-    app.innerHTML = `<div class="empty"><p>课本打不开，请检查网络后重试</p><button class="btn main" id="reload">${icon('redo')}重新打开</button></div>`;
+    app.innerHTML = `<div class="empty"><p>没连上网，课本还没打开。连上网会自动打开。</p><button class="btn main" id="reload">${icon('redo')}再试一次</button></div>`;
     $('#reload').onclick = () => location.reload();
+    addEventListener('online', () => location.reload());
     return;
   }
+  sound.setFail(() => toast('没连上网，这句还没存到本机，连上网就能听'));
   // 页面已经开着时再点家庭链接，只是地址 # 后面变了、页面不会重新加载：这里也要认钥匙
   addEventListener('hashchange', async () => {
-    if (location.hash.startsWith('#k=')) {
-      const r = await takeKeyFromLink();
-      toast(r ? '课本已经装好，以后直接打开就能用' : '这个链接打不开课本，请让家长重新发一次', 4500);
-    }
+    if (location.hash.startsWith('#k=')) keyToast(await takeKeyFromLink());
     route();
   });
   route();
-  if (keyRes === false) toast('这个链接打不开课本，请让家长重新发一次', 5000);
-  if (keyRes === true) toast('课本已经装好，以后直接打开就能用', 4000);
+  keyToast(keyRes);
+  // 连着 Wi-Fi 时，先悄悄把打分准备好，孩子第一次跟读不用等
+  const c = navigator.connection;
+  if (hasKey() && !c?.saveData && ['wifi', 'ethernet'].includes(c?.type)) setTimeout(() => asr.load().catch(() => {}), 15000);
 })();
