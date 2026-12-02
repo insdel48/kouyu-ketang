@@ -44,6 +44,11 @@ export function audioKeys() {
   for (const u of book.units) for (const w of u.words || []) if (w.ex) out.add(exKey(w));
   return [...out];
 }
+// 全书用到的英文词（打分时用：清楚地读成了书里另一个词，就不算对）
+let vocabList;
+export const vocab = () => vocabList ??= [...new Set([...info.values()].flatMap(x => x.en.toLowerCase().replace(/['’]/g, '').split(/[^a-z]+/)).filter(Boolean))];
+// 课本的单词表（读单个词时在里面比）
+export const singles = () => [...new Set(book.units.flatMap(u => (u.words || []).map(w => w.en.toLowerCase().replace(/-/g, ' '))))];
 // 书页上每一处的点击区：比字大一圈好点；挨得近的从中间分开，但谁也不切进自己的字里。
 // 字框本身就压着的（斜着排的歌词），小的放上层。返回 [x, y, w, h, 层]（tools/check.mjs 核对点在字上就是它）
 const PAD = [0.018, 0.011];

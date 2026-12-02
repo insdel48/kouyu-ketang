@@ -4,13 +4,13 @@ import { book, cast, lineInfo, spotId, picHtml, audioKeys, tapBoxes } from './da
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as asr from './asr.js';
-import { recordAsking, secFor, prepareMic, to16k, playSamples, audioCtx } from './rec.js';
+import { recordAsking, prepareMic, playSamples, audioCtx } from './rec.js';
 import { words as splitWords } from './scorer.js';
 import { pageUrl, pageFile, prefetchAll } from './pages.js';
 import { makeBook } from './book3d.js';
 import { makeSheet } from './sheet.js';
 import { swap, change, pop, enter, flipX, slideThumb, countTo, ms } from './motion.js';
-import { esc, icon, toast, starsHtml, setStars, avatar, onLeave, micErrorMsg, asrErrorMsg, busyText, PRAISE, pick, levelOf, starsOf } from './app.js';
+import { esc, icon, toast, starsHtml, setStars, avatar, onLeave, micErrorMsg, noVoiceMsg, asrErrorMsg, busyText, PRAISE, pick, levelOf, starsOf } from './app.js';
 
 const TOTAL = 57;
 const MODES = [
@@ -348,10 +348,10 @@ export function reader(app, start) {
     audioCtx();
     const t = setTimeout(() => { if (my === run) openSheet(k, { state: 'ask' }); }, 250);
     await prepareMic(); clearTimeout(t); if (my !== run) return;
-    sound.ding(true); await wait(380); if (my !== run) return;
+    await sound.cue(); if (my !== run) return;
     let r0;
     try {
-      r0 = await recordAsking({ maxSec: secFor(splitWords(info.en).length), onLevel: v => sheet.el.style.setProperty('--lv', 1 + v * 0.6) }, () => { if (my === run) openSheet(k, { state: 'ask' }); });
+      r0 = await recordAsking({ text: info.en, onLevel: v => sheet.el.style.setProperty('--lv', 1 + v * 0.6) }, () => { if (my === run) openSheet(k, { state: 'ask' }); });
     } catch (e) { if (my !== run) return; openSheet(k, { state: 'idle', note: micErrorMsg(e) }); return; }
     if (my !== run) { r0.stop(); return; }  // 等麦克风授权时孩子已经点了别处
     rec = r0;
@@ -359,12 +359,14 @@ export function reader(app, start) {
     const r = await rec.finished; rec = null;
     sheet.el.style.removeProperty('--lv');
     if (my !== run) return;
-    if (!r.heard) { openSheet(k, { state: 'idle', note: r.slip ? '' : '没听清，凑近一点大声读' }); return; }
-    takes[k] = r;
-    busy = my; openSheet(k, { state: 'busy' });
+    if (r.slip) { openSheet(k, { state: 'idle', note: '' }); return; }
+    if (!r.silent) takes[k] = r;
+    if (!r.res) { busy = my; openSheet(k, { state: 'busy' }); }  // 边读边认时多半已经有分了，不用等
     try {
-      const res = await asr.score(await to16k(r.samples, r.rate), info.en, book.names);
+      const res = await r.score();
       if (busy === my) busy = 0;
+      if (res.silent) { if (takes[k] === r) delete takes[k]; if (my === run && !closed) openSheet(k, { state: 'idle', note: noVoiceMsg }); return; }
+      takes[k] ??= r;
       // 分数总是记下：等打分时点了别的句子，也不白读
       const before = store.best('r:' + k);
       if (blind()) store.record('c:' + k, res.score);
@@ -465,7 +467,7 @@ export function reader(app, start) {
       body.querySelectorAll('.big .w').forEach(w => w.classList.remove('good', 'ok', 'bad'));
     }
     if (!res) {
-      const t = note ?? (state === 'rec' ? '说完停一下，会自动打分' : state === 'ask' ? '请爸爸妈妈点“允许”，才能录音' : state === 'idle' && scored ? null : packNote());
+      const t = note ?? (state === 'rec' ? '说完会自动打分' : state === 'ask' ? '请爸爸妈妈点“允许”，才能录音' : state === 'idle' && scored ? null : packNote());
       if (t !== null) setRes('t:' + t, noteHtml(t));
       return;
     }
@@ -473,7 +475,7 @@ export function reader(app, start) {
     body.querySelectorAll('.big .w').forEach((w, i) => { const l = res.words[i]?.level; if (l) w.classList.add(l); ok ||= l === 'ok'; bad ||= l === 'bad'; });
     const s = starsOf(res.score);
     const praise = s < 3 && (bad || ok) ? ['慢慢来，', '快读对啦，', '读得不错，'][s] + (bad ? '红色的词再听听' : '橙色的词可以更准') : pick(PRAISE[s]);
-    const box = setRes('r:' + ++resNo, `<span class="st"></span><div class="praise">${better ? '超过上次啦！' : ''}${esc(praise)}</div><div class="score ${levelOf(res.score)}"><span class="num" aria-hidden="true"></span> 分<span class="sr">${res.score} 分</span></div><button class="btn ${res.score >= 60 ? 'main' : ''} nextline"><span class="tx"></span>${icon('next')}</button>`);
+    const box = setRes('r:' + ++resNo, `<span class="st"></span><div class="praise">${better ? '超过上次啦！' : ''}${esc(praise)}</div><div class="score ${levelOf(res.score)}"><span class="num" aria-hidden="true"></span> 分<span class="sr">${res.score} 分</span></div>${s < 3 && res.heard ? `<div class="heard en" lang="en">刚才听成：${esc(res.heard)}</div>` : ''}<button class="btn ${res.score >= 60 ? 'main' : ''} nextline"><span class="tx"></span>${icon('next')}</button>`);
     box.querySelector('.nextline').onclick = goNext; nextLabel();
     setStars(box.querySelector('.st'), s, 'res', 0);
     countTo(box.querySelector('.num'), res.score);
@@ -566,22 +568,25 @@ export function reader(app, start) {
       if (ln.who !== me) { status('听别人说…'); if (!await sound.play(ln.k)) { if (my === run) { stopAll(); hideSheet(); } return; } if (my !== run) return; await wait(350); continue; }
       const el = sid && spotEl(sid);
       el?.classList.add('myturn'); status('轮到你了，大声说！');
-      sound.ding(true); await wait(420); if (my !== run) return;
+      await sound.cue(); if (my !== run) return;
       let r0;
-      try { r0 = await recordAsking({ maxSec: secFor(splitWords(ln.en).length), onLevel: v => done.style.setProperty('--lv', 1 + v * 1.4) }, () => { if (my === run) status('请爸爸妈妈点“允许”'); }); } catch (e) { if (my !== run) return; stopAll(); hideSheet(); toast(micErrorMsg(e), 5000); return; }
+      try { r0 = await recordAsking({ text: ln.en, onLevel: v => done.style.setProperty('--lv', 1 + v * 1.4) }, () => { if (my === run) status('请爸爸妈妈点“允许”'); }); } catch (e) { if (my !== run) return; stopAll(); hideSheet(); toast(micErrorMsg(e), 5000); return; }
       if (my !== run) { r0.stop(); return; }
       rec = r0; status('轮到你了，大声说！'); myTurn(true);
       const r = await rec.finished; rec = null; el?.classList.remove('myturn'); mark(null);
       if (my !== run) return;
       myTurn(false);
-      // 没听清再来一次；还没听清就带读一遍，接着往下演，不卡在这句
-      if (!r.heard) {
-        if (++miss < 2) { status('没听清，大声再来一次'); await wait(900); j--; continue; }
+      // 没听到再来一次；还没听到就带读一遍，接着往下演，不卡在这句
+      if (asr.state.phase === 'ready' ? (await r.score().catch(() => r)).silent : r.silent) {
+        if (my !== run) return;
+        if (++miss < 2) { status('没听到声音，再来一次'); await wait(900); j--; continue; }
         miss = 0; status('我先带你读一遍'); mark(sid); if (!await sound.play(ln.k)) { if (my === run) { stopAll(); hideSheet(); } return; } if (my !== run) return; await wait(300); continue;
       }
+      if (my !== run) return;
       miss = 0;
       mine[ln.k] = r;
-      to16k(r.samples, r.rate).then(a => asr.score(a, ln.en, book.names)).then(res => {
+      r.score().then(res => {
+        if (res.silent) return;
         store.record('o:' + ln.k, res.score);
         if (sid === ln.k) store.record('r:' + ln.k, res.score);  // 气泡就是这一句时，书页上的星星也算
         if (!closed) refreshBadges();

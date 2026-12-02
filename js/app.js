@@ -3,7 +3,7 @@ import { loadBook, book, unitById, unitSpots, cast, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as asr from './asr.js';
-import { recordAsking, secFor, to16k, playSamples, audioCtx } from './rec.js';
+import { recordAsking, playSamples, audioCtx } from './rec.js';
 import { words as splitWords } from './scorer.js';
 import { wordsView, wordsKept } from './words.js';
 import { reader } from './reader.js';
@@ -85,6 +85,7 @@ export function micErrorMsg(e) {
     : '麦克风没打开：请爸爸妈妈点网址左边的图标，把麦克风改成“允许”';
 }
 const offline = () => navigator.onLine === false;
+export const noVoiceMsg = '没听到声音，再读一遍吧';
 export function asrErrorMsg() {
   return asr.state.phase === 'error' ? (offline() ? '没连上网，这次先不打分，连上网就自动好' : '打分还没准备好，正在自动再试') : '这次没打上分，再读一遍吧';
 }
@@ -268,7 +269,7 @@ export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {
     label('准备录音…');
     let r0;
     try {
-      r0 = await recordAsking({ maxSec: secFor(splitWords(it.en).length), onLevel: v => btn.style.setProperty('--lv', 1 + v * 0.6) }, () => label('请点“允许”'));
+      r0 = await recordAsking({ text: it.en, onLevel: v => btn.style.setProperty('--lv', 1 + v * 0.6) }, () => label('请点“允许”'));
     } catch (e) {
       starting = false;
       if (closed) return;
@@ -281,20 +282,20 @@ export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {
     rec = r0;
     btn.classList.add('rec'); micIcon('stop'); label('大声读吧');
     if (last) { last = null; root.querySelectorAll('.big .w').forEach(w => w.classList.remove('good', 'ok', 'bad')); $$('#next').classList.remove('main'); }
-    result(null, '正在听…说完停一下，会自动打分');
+    result(null, '正在听…说完会自动打分');
     const r = await rec.finished; rec = null;
     if (closed) return;
     btn.classList.remove('rec'); btn.style.removeProperty('--lv');
     if (dropped) { dropped = false; if (my === turn) { micIcon('mic'); label(idleLabel()); result(null); } return; }
-    if (!r.heard) {
-      micIcon('mic'); label(idleLabel()); result(null, r.slip ? idleTip : '没听清，凑近一点大声读');
-      return;
-    }
-    mine = r; $$('#mine').disabled = false;
-    busy = true; btn.classList.add('busy'); micIcon('spin'); label(busyText());
+    if (r.slip) { micIcon('mic'); label(idleLabel()); result(null); return; }
+    const keep = on => { if (closed || done || my !== turn) return; mine = on ? r : null; $$('#mine').disabled = !on; };
+    if (!r.silent) keep(true);
+    if (!r.res) { busy = true; btn.classList.add('busy'); micIcon('spin'); label(busyText()); }  // 边读边认时多半已经有分了，不用等
     const settle = () => { busy = false; btn.classList.remove('busy'); micIcon('mic'); };
     try {
-      const res = await asr.score(await to16k(r.samples, r.rate), it.en, book.names);
+      const res = await r.score();
+      keep(!res.silent);
+      if (res.silent) { if (!closed && !done && my === turn) { settle(); label(idleLabel()); result(null, noVoiceMsg); } return; }
       const prev = store.best(scoreKey(it));
       store.record(scoreKey(it), res.score);
       if (closed) return;

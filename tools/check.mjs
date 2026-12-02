@@ -5,7 +5,7 @@
 // 4. 打分规则的几个固定例子
 import fs from 'fs';
 import { lineKey, wordKey, exKey, spotId, tapBoxes } from '../js/data.js';
-import { grade, words } from '../js/scorer.js';
+import { grade, words, level } from '../js/scorer.js';
 
 const errs = [];
 const bad = m => errs.push(m);
@@ -85,23 +85,28 @@ const sw = fs.readFileSync('sw.js', 'utf8');
 for (const f of JSON.parse(sw.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'))) if (f !== './' && !fs.existsSync(f)) bad(`sw.js 缓存清单里的 ${f} 不存在`);
 for (const f of fs.readdirSync('js')) if (!sw.includes(`'js/${f}'`)) bad(`js/${f} 没写进 sw.js 的缓存清单，离线时会打不开`);
 
-// 打分规则
-const W = (t, ps) => words(t).map((w, i) => ({ ...w, p: ps[i] }));
-const t = 'Good morning, Miss Li.';
-const ok = grade(W(t, [0.9, 0.9, 0.6, 0.2]), 'Good morning, Miss Lee.');
-if (ok.score < 90) bad(`读对了（人名听成近音）应该高分，实际 ${ok.score}`);
-const half = grade(W(t, [0.9, 0.9, 0.05, 0.05]), 'Good morning.');
-if (half.score > 60 || half.score < 30) bad(`只读一半应在 30~60 分，实际 ${half.score}`);
-const none = grade(W(t, [0.3, 0.3, 0.3, 0.3]), '(water running)');
-if (none.score > 10) bad(`没说话应接近 0 分，实际 ${none.score}`);
-const nm = grade(W('Here, Miss Gao.', [0.9, 0.9, 0.05]), 'Here, Miss Gal.', ['Gao']);
-if (nm.score < 90) bad(`拼音人名读了就该算对，实际 ${nm.score}`);
-const nm0 = grade(W('Here, Miss Gao.', [0.05, 0.05, 0.05]), '', ['Gao']);
-const hy = grade(W('Show me your pencil-case.', [0.9, 0.9, 0.9, 0.2]), 'Show me your pencil case.');
-if (hy.score < 90) bad(`pencil-case 听成两个词也该算对，实际 ${hy.score}`);
-const okw = grade(W('OK!', [0.3]), 'Okay!');
-if (okw.score < 90) bad(`OK 和 Okay 应算同一个词，实际 ${okw.score}`);
-if (nm0.score > 10) bad(`什么都没读时人名不能白给分，实际 ${nm0.score}`);
+// 打分规则。lp 是每个词的把握（对数）：读对约 0~-2，没读或读成别的约 -7 以下
+const W = (t, ps) => words(t).map((w, i) => ({ ...w, lp: ps[i] }));
+const t = 'Good morning, Miss Li.', LI = ['Li'];
+const want = (name, r, lo, hi) => { if (!(r.score >= lo && r.score <= hi)) bad(`打分：${name}，应在 ${lo}~${hi} 分，实际 ${r.score}`); };
+want('读对了（人名听成近音）', grade(W(t, [-0.1, -0.3, -0.5, -6]), 'good morning miss lee', LI), 90, 100);
+want('只读一半', grade(W(t, [-0.1, -0.1, -9, -9]), 'good morning', LI), 30, 60);
+want('没说话', grade(W(t, [-5, -5, -6, -6]), ''), 0, 10);
+want('拼音人名读了就算', grade(W('Here, Miss Gao.', [-0.2, -0.2, -8]), 'here miss gal', ['Gao']), 90, 100);
+want('什么都没读，人名不白给分', grade(W('Here, Miss Gao.', [-9, -9, -9]), '', ['Gao']), 0, 10);
+want('说了一大串别的，人名不白给分', grade(W("I'm Koto.", [-0.1, -7]), "i'm a fish i can swim", ['Koto']), 0, 59);
+want('pencil-case 听成两个词', grade(W('Show me your pencil-case.', [-0.1, -0.1, -0.1, -5]), 'show me your pencil case'), 90, 100);
+want('OK 和 Okay 是同一个词', grade(W('OK!', [-4]), 'okay'), 90, 100);
+want('口音重但贴得上', grade(W('I like pink.', [-1, -1.5, -2]), 'a lie pin'), 85, 100);
+want('读成课本里另一个词', grade(W('bag', [-2]), 'book', [], ['bag', 'book']), 0, 59);
+want('句子里换了一个词', grade(W('I like pink.', [-0.1, -0.1, -2]), 'i like green', [], ['pink', 'green']), 0, 84);
+// 说话再轻也要送去认，没人说话的底噪不认（Andy 报过：轻一点就说“没听清”）
+const tone = f => Float32Array.from({ length: 32000 }, (_, i) => f(i / 16000) * Math.sin(i * 0.3));
+if (!level(tone(s => s > 0.5 && s < 1 ? 0.001 : 0.00005))) bad('很轻的说话声被当成没人说话（js/scorer.js 的 level）');
+if (level(tone(() => 0.05)) || level(new Float32Array(32000))) bad('嗡嗡声、静音应当成没人说话（js/scorer.js 的 level）');
+// 打分模型单独存着，后台脚本更新时不能把它清掉，不然每次发布都要重下 75MB
+const keep = fs.readFileSync('js/asr-worker.js', 'utf8').match(/caches\.open\('([^']+)'\)/)?.[1];
+if (!keep || !new RegExp(`ASR = '${keep}'`).test(sw) || !/\[SHELL, HEAVY, MEDIA, ASR\]/.test(sw)) bad(`打分模型的缓存名 ${keep} 没写进 sw.js 的保留名单`);
 
 // 样式：同一个类名只许有一处基础规则；两个各有自己样式的类不许叠在一个元素上（曾经书页的 .stage 把单词游戏挤乱、.turn 箭头样式串到气泡上）
 // 动效只有一套：时长和曲线只在 css 的 :root 里定义

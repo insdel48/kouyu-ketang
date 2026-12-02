@@ -1,4 +1,5 @@
-// 和打分老师说话：load() 预备模型（第一次要下载约 80MB，之后离线可用），score() 给一段录音和原句
+// 和打分老师说话：load() 预备模型（第一次要下载约 80MB（模型 75MB 加识别库），之后离线可用），score() 给一段录音和原句
+import { book, vocab, singles } from './data.js';
 let w, ready, seq = 0;
 const wait = new Map(), listeners = new Set();
 export const state = { phase: 'idle', loaded: 0, total: 0, error: '' };
@@ -40,8 +41,8 @@ export function load() {
   });
   return ready;
 }
-export async function score(audio, text, names = []) {
+export async function score(audio, text) {
   await load();
-  const id = ++seq, a = new Float32Array(audio);
-  return new Promise((res, rej) => { wait.set(id, { res, rej }); w.postMessage({ type: 'score', id, audio: a, text, names }, [a.buffer]); });
+  const id = ++seq;
+  return new Promise((res, rej) => { wait.set(id, { res, rej }); w.postMessage({ type: 'score', id, audio, text, names: book.names, vocab: vocab(), rivals: singles() }, [audio.buffer]); });
 }

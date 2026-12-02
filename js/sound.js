@@ -26,6 +26,16 @@ export function play(key, { slow = false } = {}) {
     el.play().catch(fail);
   });
 }
+// 该你读了：短短一声，响完才开始录，不录进去
+export async function cue() {
+  try {
+    const c = audioCtx(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.18);
+  } catch {}
+  await new Promise(r => setTimeout(r, 260));
+}
 // 用于提示音：答对/答错，WebAudio 合成，不占文件
 import { audioCtx } from './rec.js';
 export function ding(ok = true) {
