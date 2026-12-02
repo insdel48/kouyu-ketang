@@ -486,7 +486,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && vie
   // 刚才没装成的：连上网就装；网在、只是服务一时没应，隔一会儿再试
   const retryKey = async () => { const r = await takePendingKey(); if (r != null && r !== 'net') { keyToast(r); if (view?.kind === 'home') route(); } };
   addEventListener('online', retryKey);
-  setInterval(() => { if (!hasKey() && !document.hidden) retryKey(); }, 15000);
+  setInterval(() => { if (!document.hidden) retryKey(); }, 15000);
   if ('serviceWorker' in navigator && isSecureContext) {
     // 离线缓存 + 多线程打分
     navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

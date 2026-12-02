@@ -28,9 +28,10 @@ export async function takeKeyFromLink() {
 // 从桌面图标打开、存的东西和浏览器不通时：把复制好的家庭链接粘贴进来
 // 装书时正好没网：先记着，连上网自己装
 const P = 'kouyu.pendingkey';
+const donePending = raw => { if (localStorage.getItem(P) === raw) localStorage.removeItem(P); };  // 后来又记的另一把不动
 export function takePendingKey() {
   let raw = null; try { raw = localStorage.getItem(P); } catch {}
-  return raw && !hasKey() ? takeKey(raw) : Promise.resolve(null);
+  return raw ? takeKey(raw) : Promise.resolve(null);
 }
 export const takeKeyFromText = t => { const m = String(t).match(/[#?&]k=([A-Za-z0-9_-]{40,})/); return m ? takeKey(m[1]) : Promise.resolve(null); };
 // 返回 true 装好了；false 钥匙不对；'net' 没连上网，验不了
@@ -46,10 +47,10 @@ async function takeKey(raw) {
     const txt = new TextDecoder().decode(await decrypt(key, buf));
     if (txt !== 'kouyu') throw new Error('bad');
     keyP = Promise.resolve(key);
-    try { localStorage.removeItem(P); localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这台设备记不住（无痕窗口），这次照样能看
+    try { donePending(raw); localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这台设备记不住（无痕窗口），这次照样能看
     navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
     return true;
-  } catch { try { localStorage.removeItem(P); } catch {} return false; }
+  } catch { try { donePending(raw); } catch {} return false; }
 }
 
 // 钥匙只在内存里（这个窗口存不住）：这时不能刷新页面
