@@ -179,9 +179,10 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .pic { font-size: clamp(80px, 18vw, 120px); line-height: 1.1; text-align: center; }
 .flip { cursor: pointer; text-align: center; min-height: 260px; display: grid; place-items: center; align-content: center; gap: 6px; }
-.slots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
-.slot { width: 48px; height: 58px; border-bottom: 4px solid var(--line); font: 700 36px/58px var(--en); text-align: center; }
-.slot.gap { border: 0; width: 18px; }
+.slots { display: flex; gap: clamp(3px, 1.2vw, 8px); justify-content: center; flex-wrap: nowrap; margin: 10px 0; }
+/* 长词（skipping rope 12 个格）也排成一行：格子按宽度缩小，最大 48px */
+.slot { flex: 0 1 48px; min-width: 0; height: 58px; border-bottom: 4px solid var(--line); font: 700 clamp(20px, 6.5vw, 36px)/58px var(--en); text-align: center; }
+.slot.gap { border: 0; flex: 0 1 16px; }
 .slot.good { color: var(--good); border-color: var(--good); } .slot.bad { color: var(--bad); border-color: var(--bad); }
 .keys { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .key { width: 58px; height: 58px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); font: 700 30px var(--en); }
