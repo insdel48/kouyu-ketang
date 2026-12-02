@@ -11,7 +11,7 @@ async function enc(buf) {
   return Buffer.concat([Buffer.from(iv), Buffer.from(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf))]);
 }
 fs.mkdirSync('book', { recursive: true });
-fs.writeFileSync('book/check.bin', await enc(Buffer.from('kouyu')));
+fs.writeFileSync('data/key-check.bin', await enc(Buffer.from('kouyu')));
 let total = 0;
 for (let n = 1; n <= 57; n++) {
   const f = `${String(n).padStart(2, '0')}.webp`;

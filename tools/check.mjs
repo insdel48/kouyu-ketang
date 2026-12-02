@@ -64,6 +64,7 @@ for (const u of book.units) for (const les of u.lessons) les.lines.forEach((_, i
 });
 for (const n of Array.from({ length: 57 }, (_, i) => i + 1)) if (!fs.existsSync(`book/${String(n).padStart(2, '0')}.bin`)) bad(`缺加密书页 book/${String(n).padStart(2, '0')}.bin（运行 tools/book-encrypt.mjs）`);
 
+if (!fs.existsSync('data/key-check.bin') || fs.statSync('data/key-check.bin').size !== 33) bad('data/key-check.bin 缺了或大小不对（应为 33 字节，运行 tools/book-encrypt.mjs）');
 for (const f of fs.readdirSync('audio')) if (f.endsWith('.mp3') && !keys.has(f.slice(0, -4))) bad(`audio/${f} 已经没有对应的句子，删掉它`);
 for (const k of keys) if (!fs.existsSync(`audio/${k}.mp3`)) bad(`缺读音 audio/${k}.mp3（运行 tools/tts.py 生成）`);
 const sw = fs.readFileSync('sw.js', 'utf8');

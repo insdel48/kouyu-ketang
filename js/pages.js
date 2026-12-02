@@ -28,34 +28,36 @@ export async function takeKeyFromLink() {
 // 从桌面图标打开、存的东西和浏览器不通时：把复制好的家庭链接粘贴进来
 // 装书时正好没网：先记着，连上网自己装
 const P = 'kouyu.pendingkey';
-const donePending = raw => { if (localStorage.getItem(P) === raw) localStorage.removeItem(P); };  // 后来又记的另一把不动
 export function takePendingKey() {
   let raw = null; try { raw = localStorage.getItem(P); } catch {}
-  return raw ? takeKey(raw) : Promise.resolve(null);
+  return raw && !checking ? takeKey(raw) : Promise.resolve(null);
 }
 export const takeKeyFromText = t => { const m = String(t).match(/[#?&]k=([A-Za-z0-9_-]{40,})/); return m ? takeKey(m[1]) : Promise.resolve(null); };
-// 返回 true 装好了；false 钥匙不对；'net' 没连上网，验不了
+// 返回 true 装好了；'mem' 这次能看、但这个窗口记不住；false 钥匙不对；'net' 没连上网，验不了；null 没有要装的，或又来了更新的一把
+let keySeq = 0, checking = 0;
 async function takeKey(raw) {
-  // 先记下最新要装的这一把；验的时候又来了更新的，这把的结果就作废
+  const my = ++keySeq, late = () => my !== keySeq;  // 只认最后一次
   try { localStorage.setItem(P, raw); } catch {}
-  const stale = () => { try { const p = localStorage.getItem(P); return !!p && p !== raw; } catch { return false; } };
   let buf;
+  checking++;
   try {
-    const r = await fetch('book/check.bin', { cache: 'no-cache' });
+    const r = await fetch('data/key-check.bin', { cache: 'no-cache' });
     if (!r.ok) throw new Error('check ' + r.status);
     buf = await r.arrayBuffer();
-  } catch { return stale() ? null : 'net'; }
-  if (stale()) return null;
+    if (buf.byteLength !== 33) throw new Error('check size');  // 拿到的不是那个文件（没网时后台脚本会拿首页顶上）
+  } catch { return late() ? null : 'net'; } finally { checking--; }
+  let key = null;
   try {
-    const key = await importKey(raw);
-    const txt = new TextDecoder().decode(await decrypt(key, buf));
-    if (txt !== 'kouyu') throw new Error('bad');
-    if (stale()) return null;
-    keyP = Promise.resolve(key);
-    try { donePending(raw); localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这台设备记不住（无痕窗口），这次照样能看
-    navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
-    return true;
-  } catch { if (stale()) return null; try { donePending(raw); } catch {} return false; }
+    const k = await importKey(raw);
+    if (new TextDecoder().decode(await decrypt(k, buf)) === 'kouyu') key = k;
+  } catch {}
+  if (late()) return null;
+  try { localStorage.removeItem(P); } catch {}
+  if (!key) return false;
+  keyP = Promise.resolve(key);
+  try { localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这个窗口存不住，这次照样能看
+  navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
+  return true;
 }
 
 // 钥匙只在内存里（这个窗口存不住）：这时不能刷新页面
