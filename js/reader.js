@@ -60,11 +60,13 @@ export function reader(app, start) {
   // 表演中：一不小心碰到不会断。翻页的都收起来；要走的（收起、换用法、返回）得连点两次
   // 系统的返回键也一样：演的时候多垫一层历史，按一次只提醒
   let acting = false, armed = 0, armedFor = '', padded = false;
+  let padId = 0;
+  const pad = () => { history.pushState({ acting: padId = Date.now() }, ''); padded = true; };
   function setActing(on) {
     const was = acting;
     acting = on; armed = 0;
-    if (on) { scrub++; if (!was) { history.pushState({ acting: 1 }, ''); padded = true; } }
-    else if (was && !closed && history.state?.acting) history.back();
+    if (on) { scrub++; if (!was) pad(); }
+    else if (was && !closed && history.state?.acting === padId) history.back();
     root.classList.toggle('acting', on);
     slider.disabled = on;
   }
@@ -561,10 +563,10 @@ export function reader(app, start) {
   const onPop = () => {
     if (closed || !padded) return;  // 没垫过（平常的跳页）不管
     padded = false;
-    const back = acting && !history.state?.acting;
+    const back = acting && history.state?.acting !== padId;
     if (location.hash !== '#p' + n) history.replaceState(history.state, '', '#p' + n);  // 垫的那层退掉了，地址还是眼前这页
     if (back) guard(() => { stopAll(); hideSheet(); }, 'back');
-    if (back && acting) { history.pushState({ acting: 1 }, ''); padded = true; }
+    if (back && acting) pad();
   };
   addEventListener('popstate', onPop);
   // 能表演的页里离眼前最近的一页（先往后找）
@@ -586,7 +588,7 @@ export function reader(app, start) {
   }
   // 切走了（接电话、换到别的软件）：不再放、不再录，回来还是原来的样子
   const onHide = () => {
-    if (!document.hidden) return;
+    if (!document.hidden || isBusy()) return;  // 已经录完、正在打分的让它打完
     const k = sheetKey, line = k && sheet.kind?.startsWith('line:');
     if (acting) { stopAll(); hideSheet(); } else { stopAll(); if (line) sync(k, 'idle'); }
   };

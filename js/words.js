@@ -186,11 +186,11 @@ function write(box, ws, others, u, ctx) {
       state();
       const flown = fly(r, b);
       if (!full) return;
-      await flown; if (!alive()) return;
       const ok = typed.map(t => t.c).join('') === letters.join('');
+      if (ok) { right++; ctx.save({ i: i + 1, right }); store.record('w:' + wordKey(w), 100); }
+      await flown; if (!alive()) return;
       verdict(ok ? 'good' : 'bad'); sound.ding(ok);
       if (ok) {
-        right++; ctx.save({ i: i + 1, right }); store.record('w:' + wordKey(w), 100);
         slots.forEach((s, n) => animate(s.firstChild, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], { t: 'move', delay: n * 35 }));
         await wait(500); if (!alive()) return;
         await say(); if (!alive()) return;

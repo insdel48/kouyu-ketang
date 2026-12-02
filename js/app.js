@@ -7,7 +7,7 @@ import { record, to16k, playSamples, audioCtx } from './rec.js';
 import { words as splitWords } from './scorer.js';
 import { wordsView, wordsKept } from './words.js';
 import { reader } from './reader.js';
-import { hasKey, takeKeyFromLink, takeKeyFromText, takePendingKey, inWeChat, pageUrl } from './pages.js';
+import { hasKey, takeKeyFromLink, takeKeyFromText, takePendingKey, keyOnlyInMemory, inWeChat, pageUrl } from './pages.js';
 import { animate, enter, exit, finished, pop, swap, change, countTo, flipY, ghostView, reduced } from './motion.js';
 
 const $ = s => document.querySelector(s);
@@ -392,7 +392,7 @@ function bar(title, sub, backTo) {
 }
 
 // 单词游戏（读记写用练），从书页或首页进入，返回回到这个单元的书页
-let wordsFrom = sessionStorage.getItem('wordsFrom');  // 从哪儿进来的：课本或首页，返回就回哪儿
+let wordsFrom = null; try { wordsFrom = sessionStorage.getItem('wordsFrom'); } catch {}  // 从哪儿进来的：课本或首页，返回就回哪儿
 function wordsPage(u, step) {
   const to = wordsFrom ?? '#';
   app.innerHTML = `${bar('单词游戏', u.no + ' · ' + u.title, to)}<main class="wrap"><div id="v" class="vstack top"></div></main>`;
@@ -419,7 +419,10 @@ function route() {
   const prev = view, from = origin?.isConnected ? origin : null;
   const src = from && from.getBoundingClientRect();
   if (prev?.kind === 'home') homeY = scrollY;
-  if (kind === 'words' && prev && prev.kind !== 'words') sessionStorage.setItem('wordsFrom', wordsFrom = prev.kind === 'reader' ? '#p' + store.get('page', 1) : '#');
+  if (kind === 'words' && prev && prev.kind !== 'words') {
+    wordsFrom = prev.kind === 'reader' ? '#p' + store.get('page', 1) : '#';
+    try { sessionStorage.setItem('wordsFrom', wordsFrom); } catch {}
+  }
   leave();
   const ghost = prev ? ghostView(app) : (app.replaceChildren(), null);
   document.body.classList.toggle('reading', kind === 'reader');
@@ -473,19 +476,23 @@ function heroArt() {
 let touched = false, reloadDue = false;
 addEventListener('pointerdown', () => { touched = true; }, { once: true });
 addEventListener('keydown', () => { touched = true; }, { once: true });
-const canReload = () => reloadDue && !wordsKept();  // 单词做到一半的不刷新
+const canReload = () => reloadDue && !wordsKept() && !keyOnlyInMemory();  // 单词做到一半的不刷新
 function reloadOnce() { sessionStorage.setItem('coi', '1'); location.reload(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && view?.kind === 'home' && canReload()) reloadOnce(); });
 
 // 启动：先认家庭链接里的钥匙（要在后台脚本刷新页面之前做完），再装后台脚本、打开课本
 (async () => {
   const keyRes = await takeKeyFromLink() ?? await takePendingKey();
-  addEventListener('online', async () => { const r = await takePendingKey(); if (r != null && r !== 'net') { keyToast(r); if (view?.kind === 'home') route(); } });
+  // 刚才没装成的：连上网就装；网在、只是服务一时没应，隔一会儿再试
+  const retryKey = async () => { const r = await takePendingKey(); if (r != null && r !== 'net') { keyToast(r); if (view?.kind === 'home') route(); } };
+  addEventListener('online', retryKey);
+  setInterval(() => { if (!hasKey() && !document.hidden) retryKey(); }, 15000);
   if ('serviceWorker' in navigator && isSecureContext) {
     // 离线缓存 + 多线程打分
     navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
       if (crossOriginIsolated || sessionStorage.getItem('coi')) return;
-      if (touched) reloadDue = true; else reloadOnce();
+      reloadDue = true;
+      if (!touched && canReload()) reloadOnce();
     }).catch(() => {});
   }
   try { await loadBook(); } catch {

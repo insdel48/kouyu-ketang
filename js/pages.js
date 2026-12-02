@@ -52,6 +52,10 @@ async function takeKey(raw) {
   } catch { try { localStorage.removeItem(P); } catch {} return false; }
 }
 
+// 钥匙只在内存里（这个窗口存不住）：这时不能刷新页面
+export function keyOnlyInMemory() {
+  try { return !!keyP && !localStorage.getItem(K); } catch { return !!keyP; }
+}
 export function hasKey() {
   if (keyP) return true;
   try { return !!localStorage.getItem(K); } catch { return false; }

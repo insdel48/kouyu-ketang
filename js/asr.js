@@ -8,7 +8,7 @@ export function onState(f) { listeners.add(f); f(state); return () => listeners.
 let tries = 0, timer = 0;
 function retryLater() {
   clearTimeout(timer);
-  if (tries < 4) timer = setTimeout(retry, [4, 15, 45, 120][tries++] * 1000);
+  timer = setTimeout(retry, [4, 15, 45, 120][Math.min(tries++, 3)] * 1000);
 }
 const retry = () => { if (state.phase === 'error') load().catch(() => {}); };
 addEventListener('online', () => { tries = 0; retry(); });
