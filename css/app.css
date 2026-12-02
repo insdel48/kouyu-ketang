@@ -207,3 +207,5 @@ button.pill:not(.err):not(.btn-pill) { cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .pimg { width: 1em; height: 1em; vertical-align: -0.12em; display: inline-block; }
+.avs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.avs .ava { width: 34px; height: 34px; font-size: 19px; }

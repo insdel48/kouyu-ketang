@@ -1,5 +1,5 @@
 // 离线可用：页面和课本内容先走网络（有网就是最新版），读音、字体、打分模型下过一次就从本机读
-const SHELL = 'shell-v2', HEAVY = 'heavy-v1', MEDIA = 'media-v1';
+const SHELL = 'shell-v3', HEAVY = 'heavy-v1', MEDIA = 'media-v1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/words.js', 'js/data.js', 'js/store.js', 'js/sound.js', 'js/rec.js', 'js/asr.js', 'js/asr-worker.js', 'js/scorer.js', 'data/book.json', 'manifest.webmanifest', 'fonts/andika-400.woff2', 'fonts/andika-700.woff2', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, HEAVY, MEDIA].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -36,7 +36,8 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  e.respondWith(fetch(e.request).then(res => {
+  // 页面和课本：每次都向服务器确认有没有新版（不吃浏览器的 10 分钟缓存），没网才用本机的
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); }
     return coi(res);
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => coi(r) || caches.match('index.html').then(coi))));

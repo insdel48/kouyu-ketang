@@ -1,5 +1,5 @@
 // 页面：首页（单元列表）→ 单元 → 听课文 / 跟读打分 / 背课文 / 课本点读 / 分角色配音 / 学单词
-import { loadBook, book, unitById, unitLines, cast, wordKey, exKey, picHtml } from './data.js';
+import { loadBook, book, unitById, unitLines, lineKey, cast, wordKey, exKey, picHtml } from './data.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as asr from './asr.js';
@@ -278,8 +278,8 @@ export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } =
 }
 
 /* ---------- 听课文 / 点读 / 分角色：对话列表 ---------- */
-function bubbles(u, { me } = {}) {
-  return u.lessons.map(les => `<div class="lesson-h en">${esc(les.title)}</div>` + les.lines.map((ln, i) => {
+function bubbles(u, { me, lessons = u.lessons } = {}) {
+  return lessons.map(les => `<div class="lesson-h en">${esc(les.title)}</div>` + les.lines.map((ln, i) => {
     const key = `${les.id}-${i}`, b = store.best('o:' + key);
     return `<button class="bub ${me && ln.who === me ? 'me' : ''}" data-key="${key}">${avatar(ln.who)}
       <span class="body"><span class="txt"><span class="e en" lang="en">${esc(ln.en)}</span><br><span class="c">${esc(ln.cn)}</span>${b != null && me ? `<div class="sc" style="color:var(--${levelOf(b)})">${b} 分</div>` : ''}</span><span class="play-ic">${icon('speaker')}</span></span></button>`;
@@ -332,26 +332,39 @@ function listenView(root, u, { touch }) {
 }
 
 function roleView(root, u) {
-  // 能演的角色：课文里说话的人（旁白、合唱不算）
-  const people = [...new Set(u.lessons.flatMap(l => l.lines.map(x => x.who)))].filter(w => w && !cast(w).narrator);
-  if (!people.length) {
-    root.innerHTML = '<p class="empty">这个单元没有对话角色，去听课文或读课文吧</p>';
+  // 能演的段落：有两个以上角色对话的（故事、游戏），旁白、合唱不算角色
+  const speakers = les => [...new Set(les.lines.map(x => x.who))].filter(w => w && !cast(w).narrator);
+  const dialogs = u.lessons.filter(les => speakers(les).length >= 2);
+  if (!dialogs.length) {
+    root.innerHTML = '<p class="empty">这个单元没有对话，去听课文或读课文吧</p>';
     return;
   }
-  let me = store.get('role:' + u.id, null);
+  const big = p => avatar(p).replace('class="ava"', 'class="ava" style="width:64px;height:64px;font-size:36px;background:' + cast(p).color + '"');
+  let les = dialogs.find(l => l.id === store.get('rolelesson:' + u.id)) || (dialogs.length === 1 ? dialogs[0] : null);
+  if (!les) {
+    root.innerHTML = `<div class="card" style="text-align:center"><h3 style="margin-top:0">演哪一段？</h3>
+      <div class="feats">${dialogs.map(l => `<button class="feat" data-l="${l.id}"><span><b class="en">${esc(l.title)}</b><span class="avs">${speakers(l).map(avatar).join('')}</span></span><span class="go">${icon('next')}</span></button>`).join('')}</div></div>`;
+    root.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { store.set('rolelesson:' + u.id, b.dataset.l); roleView(root, u); });
+    return;
+  }
+  const people = speakers(les);
+  const back = () => { store.set('rolelesson:' + u.id, null); roleView(root, u); };
+  let me = store.get('role:' + les.id, null);
   if (!me || !people.includes(me)) {
-    root.innerHTML = `<div class="card" style="text-align:center"><h3 style="margin-top:0">你想演谁？</h3><p class="zh">选一个角色：别人的话会自动放，听到“叮”一声就轮到你读！</p>
-      <div class="wgrid">${people.map(p => `<button class="wcard" data-p="${esc(p)}">${avatar(p).replace('class="ava"', 'class="ava" style="width:64px;height:64px;font-size:36px;background:' + cast(p).color + '"')}<span class="e en">${esc(p)}</span></button>`).join('')}</div></div>`;
-    root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { store.set('role:' + u.id, b.dataset.p); roleView(root, u); });
+    root.innerHTML = `<div class="card" style="text-align:center"><h3 style="margin-top:0">${esc(les.title)}：你想演谁？</h3><p class="zh">别人的话会自动放，听到“叮”一声就轮到你读！</p>
+      <div class="wgrid">${people.map(p => `<button class="wcard" data-p="${esc(p)}">${big(p)}<span class="e en">${esc(p)}</span></button>`).join('')}</div>
+      ${dialogs.length > 1 ? `<p><button class="btn" id="other">换一段</button></p>` : ''}</div>`;
+    root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { store.set('role:' + les.id, b.dataset.p); roleView(root, u); });
+    const o = root.querySelector('#other'); if (o) o.onclick = back;
     return;
   }
   const takes = {}; let run = 0, rec = null, playing = null, state = 'idle', hasTake = false, finishedOnce = false;
-  root.innerHTML = `<div class="center"><span class="pill">你演 <b class="en">${esc(me)}</b></span><button class="pill btn-pill" id="chg">换角色</button></div>
+  root.innerHTML = `<div class="center"><span class="pill"><span class="en">${esc(les.title)}</span> · 你演 <b class="en">${esc(me)}</b></span><button class="pill btn-pill" id="chg">换角色</button>${dialogs.length > 1 ? '<button class="pill btn-pill" id="chl">换一段</button>' : ''}</div>
     <p class="tip" id="rtip" style="margin:0">点气泡可以先听原声，准备好点下面“开始配音”</p>
-    <div class="talk" id="talk">${bubbles(u, { me })}</div><div style="height:90px"></div>
+    <div class="talk" id="talk">${bubbles(u, { me, lessons: [les] })}</div><div style="height:90px"></div>
     <div class="tools"><button class="btn main" id="go">${icon('play')}开始配音</button><button class="btn" id="replay" disabled>${icon('ear')}听完整配音</button></div>`;
   const all = [...root.querySelectorAll('.bub')];
-  const lines = unitLines(u);
+  const lines = les.lines.map((ln, i) => ({ ...ln, key: lineKey(les, i) }));
   const goBtn = root.querySelector('#go'), repBtn = root.querySelector('#replay'), rtip = root.querySelector('#rtip');
   const mark = el => { all.forEach(b => b.classList.toggle('now', b === el)); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   function updateBtns() {
@@ -388,7 +401,8 @@ function roleView(root, u) {
     all.forEach(b => b.classList.remove('rec'));
     updateBtns();
   }
-  root.querySelector('#chg').onclick = () => { stopPlay(); store.set('role:' + u.id, null); roleView(root, u); };
+  root.querySelector('#chg').onclick = () => { stopPlay(); store.set('role:' + les.id, null); roleView(root, u); };
+  const chl = root.querySelector('#chl'); if (chl) chl.onclick = () => { stopPlay(); back(); };
   all.forEach((b, i) => b.onclick = () => {
     if (state !== 'idle') return;
     const my = ++run;
