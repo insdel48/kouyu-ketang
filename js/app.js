@@ -21,17 +21,42 @@ const P = {
   chat: '<path d="M3 5h11v8H8l-3 3v-3H3z"/><path d="M14 9h7v8h-2v3l-3-3h-6v-4"/>',
   abc: '<path d="M3 18l3.5-10L10 18M4.3 14.5h4.4M13 8v10h3a2.5 2.5 0 000-5h-3 2.5a2.2 2.2 0 000-5z"/>',
   slow: '<circle cx="12" cy="13" r="7.5"/><path d="M12 13V9M9.5 3h5"/>', redo: '<path d="M4 12a8 8 0 108-8H8M8 1L5 4l3 3"/>',
+  eyeOff: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
+  check: '<path d="M5 13l4 4L19 7"/>',
+  del: '<path d="M21 6H9l-6 6 6 6h12a1 1 0 001-1V7a1 1 0 00-1-1z"/><path d="M12 10l4 4M16 10l-4 4"/>',
+  card: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8M8 14h5"/>',
+  pencil: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
 };
 export const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 export function toast(msg, ms = 2600) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
   document.body.append(t); setTimeout(() => t.remove(), ms);
 }
 export const starsHtml = n => `<span class="stars" aria-label="${n} 颗星">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 const levelOf = s => s >= 85 ? 'good' : s >= 60 ? 'ok' : 'bad';
 const starsOf = s => s >= 85 ? 3 : s >= 65 ? 2 : s >= 40 ? 1 : 0;
-const PRAISE = { 3: ['太棒了！', '读得真好！', 'Excellent!', '完美！'], 2: ['很不错！', '再大声一点会更好', 'Good job!'], 1: ['有进步，再试一次吧', '跟着原声再读一遍'], 0: ['再听一遍原声，我们再来', '没关系，再试一次'] };
+const PRAISE = {
+  3: ['太棒啦，读得真准！', '读得真好听！', '太厉害了，拿满三颗星！', '发音真清楚，点赞！'],
+  2: ['读得不错，加油！', '很棒，再读一遍能拿三颗星！', '差一点点就满星啦！'],
+  1: ['已经读出来啦，跟着原声再试一次！', '加油，再听一遍原声会更准！', '快读对啦，再来一遍吧！'],
+  0: ['没关系，先听一遍原声再跟着读', '慢慢来，点左边喇叭再听一次', '别着急，听完原声我们再来'],
+};
 const pick = a => a[Math.floor(Math.random() * a.length)];
+function micErrorMsg(e) {
+  if (e?.message === 'nomic') {
+    return /MicroMessenger/i.test(navigator.userAgent)
+      ? '微信里没法录音，请点右上角菜单，选“在浏览器打开”'
+      : '当前浏览器没法录音，请换系统自带浏览器或 Chrome 打开';
+  }
+  if (e?.name === 'NotFoundError') return '没找到麦克风，请检查平板或耳机有没有接好';
+  return '还没开麦克风权限：点网址最左边的图标，允许用麦克风后再试';
+}
+function asrErrorMsg() {
+  return asr.state.phase === 'error'
+    ? '打分包没下好，请检查网络后点右上角重试'
+    : '这次没打上分，请检查网络后再读一次';
+}
 export function avatar(who) {
   const c = cast(who);
   return `<span class="ava" style="background:${c.color}" aria-hidden="true">${esc(c.icon)}</span>`;
@@ -41,17 +66,39 @@ let cleanup = [];
 export function onLeave(f) { cleanup.push(f); }
 function leave() { sound.stop(); cleanup.forEach(f => { try { f(); } catch {} }); cleanup = []; }
 
-/* ---------- 打分老师状态 ---------- */
+/* ---------- 打分包状态 ---------- */
 function asrPill() {
-  const el = document.createElement('span'); el.className = 'pill';
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'pill';
   const off = asr.onState(s => {
     el.classList.toggle('ready', s.phase === 'ready');
-    el.textContent = s.phase === 'ready' ? '打分老师已就位' : s.phase === 'error' ? '打分老师没准备好，点我重试'
-      : s.phase === 'loading' ? (s.total && s.loaded < s.total ? `打分老师下载中 ${Math.round(s.loaded / s.total * 100)}%` : '打分老师准备中…') : '';
+    el.classList.toggle('loading', s.phase === 'loading');
+    el.classList.toggle('err', s.phase === 'error');
+    el.tabIndex = s.phase === 'error' ? 0 : -1;
+    el.textContent = s.phase === 'ready' ? '✓ 可打分' : s.phase === 'error' ? '打分失败 · 点我重试'
+      : s.phase === 'loading' ? (s.total && s.loaded < s.total ? `下载打分 ${Math.round(s.loaded / s.total * 100)}%` : '准备打分…') : '';
     el.hidden = !el.textContent;
   });
-  el.hidden = false;
   el.onclick = () => asr.state.phase === 'error' && asr.load().catch(() => {});
+  onLeave(off);
+  return el;
+}
+
+function asrBanner() {
+  const el = document.createElement('div'); el.className = 'banner'; el.setAttribute('role', 'status');
+  const off = asr.onState(s => {
+    el.classList.toggle('err', s.phase === 'error');
+    if (s.phase === 'loading') {
+      el.hidden = false;
+      el.textContent = s.total && s.loaded < s.total
+        ? `第一次打分要下载约 100MB（${Math.round(s.loaded / s.total * 100)}%），建议连 Wi-Fi，下好以后不联网也能用`
+        : '打分包已下好，正在启动，马上就能打分…';
+    } else if (s.phase === 'error') {
+      el.hidden = false;
+      el.textContent = '打分包没下下来，请检查网络后点右上角重试（听课文、点读还能正常用）。';
+    } else {
+      el.hidden = true;
+    }
+  });
   onLeave(off);
   return el;
 }
@@ -59,21 +106,59 @@ function asrPill() {
 /* ---------- 跟读 + 打分（读课文、背课文、读单词共用） ---------- */
 // items: [{key, en, cn, who?, lesson?, pic?}]；mode: read | recite | word；prefix: 成绩存储前缀
 export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } = {}) {
-  let idx = Math.min(start, items.length - 1), mask = store.get('mask', 'hint'), last = null, busy = false, rec = null, mine = null, playing = null;
+  let idx = Math.min(start, items.length - 1), mask = store.get('mask', 'hint'), last = null;
+  let busy = false, starting = false, rec = null, mine = null, playing = null, playToken = 0, closed = false;
   const scoreKey = it => prefix + it.key;
+  const unitLabel = mode === 'word' ? '个' : '句';
+  const idleTip = () => mode === 'recite' ? '看中文试着背，忘了点左边听原声' : '听完原声，点红按钮跟着读';
+  const busyText = () => {
+    const s = asr.state;
+    if (s.phase === 'ready') return '打分中…';
+    return s.total && s.loaded < s.total ? `下载打分 ${Math.round(s.loaded / s.total * 100)}%` : '准备打分…';
+  };
+  const offAsr = asr.onState(() => {
+    if (!busy || closed) return;
+    const lab = root.querySelector('#miclab');
+    if (lab) lab.textContent = busyText();
+  });
   function maskWord(w, i) {
     if (mode !== 'recite' || last) return esc(w.show);
     if (mask === 'hint') return `<span class="hint">${esc(w.show[0])}${'_'.repeat(Math.max(1, w.show.replace(/[^A-Za-z']/g, '').length - 1))}${esc(w.show.replace(/^.*?([,.!?]*)$/, '$1'))}</span>`;
     return `<span class="hide">${esc(w.show)}</span>`;
   }
-  function render() {
+  async function playOrig(guideAfter = false) {
+    if (busy || rec || starting || closed) return;
+    const it = items[idx];
+    stopAll();
+    const my = ++playToken;
+    const origBtn = root.querySelector('#orig'), micBtn = root.querySelector('#mic');
+    origBtn?.classList.add('on');
+    micBtn?.classList.remove('guide');
+    const ok = await sound.play(it.key);
+    if (my !== playToken || closed) return;
+    origBtn?.classList.remove('on');
+    if (ok && guideAfter && (!last || last.key !== it.key)) micBtn?.classList.add('guide');
+  }
+  async function playMine() {
+    if (busy || rec || starting || closed || !mine || mine.key !== items[idx].key) return;
+    stopAll();
+    const my = ++playToken;
+    const mineBtn = root.querySelector('#mine');
+    mineBtn?.classList.add('on');
+    playing = playSamples(mine.samples, mine.rate);
+    await playing.ended;
+    if (my === playToken && !closed) { playing = null; mineBtn?.classList.remove('on'); }
+  }
+  function render({ autoPlay = false } = {}) {
+    if (closed) return;
     const it = items[idx], ws = splitWords(it.en);
     const res = last && last.key === it.key ? last.r : null;
+    const canTapCard = mode !== 'recite';
     root.innerHTML = `
       ${mode === 'recite' ? `<div class="center"><div class="seg" role="group" aria-label="提示多少">
-        <button data-mask="hint" class="${mask === 'hint' ? 'on' : ''}">看首字母</button>
+        <button data-mask="hint" class="${mask === 'hint' ? 'on' : ''}">看开头字母</button>
         <button data-mask="none" class="${mask === 'none' ? 'on' : ''}">全部遮住</button></div></div>` : ''}
-      <div class="card">
+      <div class="card ${canTapCard ? 'tap' : ''}" id="card" ${canTapCard ? 'title="点一下听原声"' : ''}>
         ${it.who ? `<div class="who">${avatar(it.who)}<span><span class="lesson">${esc(it.lesson || '')}</span><br>${esc(it.who)}</span></div>` : ''}
         ${it.pic ? `<div class="pic">${esc(it.pic)}</div>` : ''}
         <div class="big en" id="sent" lang="en" ${it.pic ? 'style="text-align:center"' : ''}>${ws.map((w, i) => `<span class="w ${res ? res.words[i]?.level || '' : ''}">${res ? esc(w.show) : maskWord(w, i)}</span>`).join(' ')}</div>
@@ -81,78 +166,115 @@ export function drill(root, items, { mode = 'read', prefix = 'r:', start = 0 } =
       </div>
       <div class="ctrl">
         <button class="sbtn" id="orig"><span class="c">${icon('speaker')}</span>听原声</button>
-        <button class="mic" id="mic"><span class="ring"></span><span class="c">${icon('mic')}</span><span id="miclab">点我开始读</span></button>
+        <button class="mic" id="mic"><span class="ring"></span><span class="c">${icon('mic')}</span><span id="miclab">${res ? '再读一遍' : '点我读'}</span></button>
         <button class="sbtn" id="mine" ${mine && mine.key === it.key ? '' : 'disabled'}><span class="c">${icon('ear')}</span>听我读的</button>
       </div>
-      <div class="result" id="res" aria-live="polite">${res ? resultHtml(res) : `<div class="tip">${mode === 'recite' ? '先自己想一想，背不出来就点“听原声”' : '先听原声，再点红色按钮跟着读'}</div>`}</div>
+      <div class="result" id="res" aria-live="polite">${res ? resultHtml(res) : `<div class="tip">${idleTip()}</div>`}</div>
       <div class="nav">
-        <button class="btn" id="prev" ${idx ? '' : 'disabled'}>${icon('back')}上一${mode === 'word' ? '个' : '句'}</button>
+        <button class="btn" id="prev" ${idx ? '' : 'disabled'}>${icon('back')}上一${unitLabel}</button>
         <span class="pill">${idx + 1} / ${items.length}</span>
-        <button class="btn ${res ? 'main' : ''}" id="next">${idx === items.length - 1 ? '完成' : '下一' + (mode === 'word' ? '个' : '句')}${icon('next')}</button>
+        <button class="btn ${res && res.score >= 60 ? 'main' : ''}" id="next">${idx === items.length - 1 ? '完成' : '下一' + unitLabel}${icon('next')}</button>
       </div>
-      <div class="dots">${items.map((x, i) => { const b = store.best(scoreKey(x)); return `<button class="dot ${i === idx ? 'cur' : ''} ${b == null ? '' : levelOf(b)}" data-go="${i}" aria-label="第 ${i + 1} ${mode === 'word' ? '个' : '句'}${b == null ? '' : '，最好 ' + b + ' 分'}">${i + 1}</button>`; }).join('')}</div>`;
-    root.querySelectorAll('[data-mask]').forEach(b => b.onclick = () => { mask = b.dataset.mask; store.set('mask', mask); render(); });
+      <div class="dots">${items.map((x, i) => { const b = store.best(scoreKey(x)); return `<button class="dot ${i === idx ? 'cur' : ''} ${b == null ? '' : levelOf(b)}" data-go="${i}" aria-label="第 ${i + 1} ${unitLabel}${b == null ? '' : '，最好 ' + b + ' 分'}">${i + 1}</button>`; }).join('')}</div>`;
+    root.querySelectorAll('[data-mask]').forEach(b => b.onclick = () => { if (busy || rec || starting) return; mask = b.dataset.mask; store.set('mask', mask); render(); });
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(+b.dataset.go));
-    $('#orig').onclick = () => { stopAll(); sound.play(it.key); };
-    $('#mine').onclick = () => { stopAll(); if (mine) playing = playSamples(mine.samples, mine.rate); };
-    $('#prev').onclick = () => go(idx - 1);
-    $('#next').onclick = () => idx === items.length - 1 ? finish() : go(idx + 1);
-    $('#mic').onclick = () => rec ? rec.stop() : startRec();
+    if (canTapCard) root.querySelector('#card').onclick = () => playOrig(false);
+    root.querySelector('#orig').onclick = () => playOrig(false);
+    root.querySelector('#mine').onclick = () => playMine();
+    root.querySelector('#prev').onclick = () => go(idx - 1);
+    root.querySelector('#next').onclick = () => { if (busy || rec || starting) return; idx === items.length - 1 ? finish() : go(idx + 1); };
+    root.querySelector('#mic').onclick = () => rec ? rec.stop() : startRec();
+    if (autoPlay && !res) playOrig(true);
   }
   function resultHtml(r) {
     const s = starsOf(r.score);
-    return `<div class="score ${levelOf(r.score)}">${r.score}</div>${starsHtml(s)}<div class="praise">${esc(pick(PRAISE[s]))}</div>
-      ${r.heard ? `<div class="heard en">我听到：${esc(r.heard)}</div>` : ''}`;
+    const hasOk = r.words?.some(w => w.level === 'ok');
+    const hasBad = r.words?.some(w => w.level === 'bad');
+    const colorTip = hasOk && hasBad ? '橙色和红色的词，点左边再听听'
+      : hasBad ? '红色的词没读准，点左边再听听'
+      : hasOk ? '橙色的词还可以更准，点左边再听听' : '';
+    return `<div class="score ${levelOf(r.score)}">${r.score}<small>分</small></div>${starsHtml(s)}<div class="praise">${esc(pick(PRAISE[s]))}</div>
+      ${colorTip ? `<div class="hint-row">${colorTip}</div>` : ''}
+      ${r.heard && (s < 3 || colorTip) ? `<div class="heard en">听起来像：${esc(r.heard)}</div>` : ''}`;
   }
-  function stopAll() { sound.stop(); playing?.stop(); playing = null; }
-  function go(i) { if (busy || rec) return; stopAll(); idx = Math.max(0, Math.min(items.length - 1, i)); last = null; render(); }
+  function stopAll() {
+    playToken++;
+    sound.stop();
+    playing?.stop(); playing = null;
+    root.querySelector('#orig')?.classList.remove('on');
+    root.querySelector('#mine')?.classList.remove('on');
+  }
+  function go(i) { if (busy || rec || starting) return; stopAll(); idx = Math.max(0, Math.min(items.length - 1, i)); last = null; render({ autoPlay: mode !== 'recite' }); }
   async function startRec() {
-    if (busy) return;
+    if (busy || starting || rec || closed) return;
+    starting = true;
     stopAll(); audioCtx();
     asr.load().catch(() => {});
-    const it = items[idx], btn = $('#mic'), lab = $('#miclab');
+    const it = items[idx], btn = root.querySelector('#mic'), lab = root.querySelector('#miclab'), resEl = root.querySelector('#res');
+    btn.classList.remove('guide');
+    lab.textContent = '请允许录音…';
     try {
       rec = await record({ maxSec: 3 + splitWords(it.en).length * 0.9, onLevel: v => btn.style.setProperty('--lv', 1 + v * 0.6) });
     } catch (e) {
-      rec = null;
-      toast(e.message === 'nomic' ? '这个浏览器不能录音，请用 Chrome 或 Safari 打开' : '需要允许使用麦克风：点地址栏左边的图标，把麦克风打开');
+      starting = false; rec = null;
+      if (!closed) lab.textContent = last && last.key === it.key ? '再读一遍' : '点我读';
+      toast(micErrorMsg(e), 5000);
       return;
     }
-    btn.classList.add('rec'); btn.querySelector('.c').innerHTML = icon('stop'); lab.textContent = '读完会自动停';
+    starting = false;
+    if (closed) { rec.stop(); rec = null; return; }
+    btn.classList.add('rec'); btn.querySelector('.c').innerHTML = icon('stop'); lab.textContent = '大声读吧';
+    if (resEl && (!last || last.key !== it.key)) resEl.innerHTML = '<div class="tip">正在听…说完停一下，会自动打分</div>';
     const r = await rec.finished; rec = null;
+    if (closed) return;
     btn.classList.remove('rec'); btn.style.removeProperty('--lv');
-    if (!r.heard) { btn.querySelector('.c').innerHTML = icon('mic'); lab.textContent = '点我开始读'; toast('没听到声音，大声一点再试试'); return; }
+    if (!r.heard) {
+      btn.querySelector('.c').innerHTML = icon('mic');
+      lab.textContent = last && last.key === it.key ? '再读一遍' : '点我读';
+      if (resEl && (!last || last.key !== it.key)) resEl.innerHTML = `<div class="tip">${idleTip()}</div>`;
+      toast('没听清，离近一点大声读吧', 3200);
+      return;
+    }
     mine = { key: it.key, samples: r.samples, rate: r.rate };
-    $('#mine').disabled = false;
+    const mineBtn = root.querySelector('#mine'); if (mineBtn) mineBtn.disabled = false;
     busy = true; btn.classList.add('busy'); btn.querySelector('.c').innerHTML = icon('spin');
-    lab.textContent = asr.state.phase === 'ready' ? '打分中…' : '打分老师准备中…';
+    lab.textContent = busyText();
     try {
       const res = await asr.score(await to16k(r.samples, r.rate), it.en);
+      if (closed) return;
+      const prev = store.best(scoreKey(it));
       last = { key: it.key, r: res };
-      const better = store.record(scoreKey(it), res.score);
+      store.record(scoreKey(it), res.score);
       sound.ding(res.score >= 60);
       busy = false; render();
-      if (better && res.score >= 85) toast('新纪录！');
-    } catch (e) {
-      busy = false; render(); toast('打分没成功：' + e.message);
+      if (prev != null && res.score > prev) toast('进步啦！刷新最高分');
+    } catch {
+      if (closed) return;
+      busy = false; render(); toast(asrErrorMsg(), 4500);
     }
   }
   function finish() {
+    stopAll();
     const keys = items.map(scoreKey), got = keys.map(store.best).filter(v => v != null);
     const avg = got.length ? Math.round(got.reduce((a, b) => a + b, 0) / got.length) : 0;
     const st = store.stars(keys);
-    root.innerHTML = `<div class="done card">${starsHtml(st)}<h3>${got.length === items.length ? '这一组全读完啦！' : `还有 ${items.length - got.length} ${mode === 'word' ? '个' : '句'}没读`}</h3>
-      <div class="zh">平均 ${avg} 分</div>
+    const act = mode === 'recite' ? '背' : '读';
+    const doneTitle = mode === 'recite' ? '这一组全背完啦！' : mode === 'word' ? '单词全读完啦！' : '课文全读完啦！';
+    const allDone = got.length === items.length;
+    root.innerHTML = `<div class="done card">${starsHtml(st)}<h3>${allDone ? doneTitle : `还有 ${items.length - got.length} ${unitLabel}没${act}`}</h3>
+      <div class="zh">${got.length ? `平均 ${avg} 分` : `还没开始${act}，点下面去试试吧`}</div>
       <div class="nav" style="gap:12px;flex-wrap:wrap;justify-content:center">
         <button class="btn" id="again">${icon('redo')}从头再来</button>
-        ${got.length < items.length ? `<button class="btn main" id="miss">去读没读的</button>` : ''}
-        <button class="btn main" id="home">回到单元</button></div></div>`;
-    $('#again').onclick = () => go(0);
-    $('#home').onclick = () => history.back();
-    const m = $('#miss'); if (m) m.onclick = () => go(keys.findIndex(k => store.best(k) == null));
+        ${allDone ? '' : `<button class="btn main" id="miss">去${act}剩下的</button>`}
+        <button class="btn ${allDone ? 'main' : ''}" id="home">回到单元</button></div></div>`;
+    root.querySelector('#again').onclick = () => go(0);
+    root.querySelector('#home').onclick = () => history.back();
+    const m = root.querySelector('#miss'); if (m) m.onclick = () => go(keys.findIndex(k => store.best(k) == null));
   }
-  onLeave(() => { rec?.stop(); stopAll(); });
-  render();
+  const dispose = () => { closed = true; rec?.stop(); stopAll(); offAsr(); };
+  onLeave(dispose);
+  render({ autoPlay: mode !== 'recite' });
+  return dispose;
 }
 
 /* ---------- 听课文 / 点读 / 分角色：对话列表 ---------- */
@@ -160,22 +282,26 @@ function bubbles(u, { me } = {}) {
   return u.lessons.map(les => `<div class="lesson-h en">${esc(les.title)}</div>` + les.lines.map((ln, i) => {
     const key = `${les.id}-${i}`, b = store.best('o:' + key);
     return `<button class="bub ${me && ln.who === me ? 'me' : ''}" data-key="${key}">${avatar(ln.who)}
-      <span class="body"><span class="e en" lang="en">${esc(ln.en)}</span><br><span class="c">${esc(ln.cn)}</span>${b != null && me ? `<div class="sc" style="color:var(--${levelOf(b)})">${b} 分</div>` : ''}</span></button>`;
+      <span class="body"><span class="txt"><span class="e en" lang="en">${esc(ln.en)}</span><br><span class="c">${esc(ln.cn)}</span>${b != null && me ? `<div class="sc" style="color:var(--${levelOf(b)})">${b} 分</div>` : ''}</span><span class="play-ic">${icon('speaker')}</span></span></button>`;
   }).join('')).join('');
 }
 
 function listenView(root, u, { touch }) {
-  let cn = store.get('cn', true), slow = false, looping = false, run = 0;
-  root.innerHTML = `<div class="talk ${cn ? '' : 'hidecn'}" id="talk">${bubbles(u)}</div>
-    ${touch ? `<div class="sec">本单元单词 <span class="pill">点一下听读音</span></div><div class="wgrid">${(u.words || []).map(w => `<button class="wcard" data-w="${esc(wordKey(w))}"><span class="p">${esc(w.pic)}</span><span class="e en">${esc(w.en)}</span><span class="c">${esc(w.cn)}</span></button>`).join('')}</div><div style="height:90px"></div>` : ''}
+  let cn = store.get('cn', true), slow = false, looping = false, playing = false, run = 0;
+  const hasWords = !!(u.words && u.words.length);
+  const topTip = touch ? (hasWords ? '点哪句读哪句，下面还能点单词' : '点哪句话，就读哪句话') : '点任意一句，从这句开始播';
+  root.innerHTML = `<p class="tip" style="margin:0">${topTip}</p>
+    <div class="talk ${cn ? '' : 'hidecn'}" id="talk">${bubbles(u)}</div>
+    ${touch && hasWords ? `<div class="sec">本单元单词 <span class="pill">点一下听读音</span></div><div class="wgrid">${u.words.map(w => `<button class="wcard" data-w="${esc(wordKey(w))}"><span class="p">${esc(w.pic)}</span><span class="e en">${esc(w.en)}</span><span class="c">${esc(w.cn)}</span></button>`).join('')}</div><div style="height:90px"></div>` : ''}
     <div class="tools">
-      ${touch ? '' : `<button class="btn main" id="all">${icon('play')}从头播放</button>`}
-      <button class="btn ${slow ? 'main' : ''}" id="slow">${icon('slow')}慢速</button>
-      ${touch ? '' : `<button class="btn" id="loop">${icon('loop')}循环</button>`}
-      <button class="btn" id="cn">${cn ? '隐藏中文' : '显示中文'}</button>
+      ${touch ? '' : `<button class="btn main" id="all">${icon('play')}全部播放</button>`}
+      <button class="btn ${slow ? 'main' : ''}" id="slow" aria-pressed="false">${icon('slow')}慢速</button>
+      ${touch ? '' : `<button class="btn" id="loop" aria-pressed="false">${icon('loop')}重复播</button>`}
+      <button class="btn" id="cn" aria-pressed="${!cn}">${cn ? '不看中文' : '看中文'}</button>
     </div>`;
-  const talk = $('#talk'), all = [...root.querySelectorAll('.bub')];
-  const mark = el => { all.forEach(b => b.classList.toggle('now', b === el)); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const talk = root.querySelector('#talk'), all = [...root.querySelectorAll('.bub')], wcards = [...root.querySelectorAll('[data-w]')];
+  const clearWords = () => wcards.forEach(x => x.classList.remove('sel'));
+  const mark = el => { clearWords(); all.forEach(b => b.classList.toggle('now', b === el)); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   async function playFrom(i) {
     const my = ++run; setAll(true);
     do {
@@ -188,82 +314,155 @@ function listenView(root, u, { touch }) {
     } while (looping && my === run);
     if (my === run) { mark(null); setAll(false); }
   }
-  function setAll(on) { const b = $('#all'); if (b) b.innerHTML = on ? icon('pause') + '暂停' : icon('play') + '从头播放'; }
+  function setAll(on) { playing = on; const b = root.querySelector('#all'); if (b) b.innerHTML = on ? icon('stop') + '停止' : icon('play') + '全部播放'; }
   all.forEach((b, i) => b.onclick = () => {
     if (touch) { run++; mark(b); sound.play(b.dataset.key).then(ok => ok && b.classList.remove('now')); }
     else playFrom(i);
   });
-  root.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { run++; mark(null); sound.play(b.dataset.w); });
-  const allBtn = $('#all');
-  if (allBtn) allBtn.onclick = () => { if (allBtn.textContent.includes('暂停')) { run++; sound.stop(); setAll(false); } else playFrom(0); };
-  $('#slow').onclick = e => { slow = !slow; sound.setRate(slow ? 0.75 : 1); e.currentTarget.classList.toggle('main', slow); };
-  const lp = $('#loop'); if (lp) lp.onclick = () => { looping = !looping; lp.classList.toggle('main', looping); };
-  $('#cn').onclick = e => { cn = !cn; store.set('cn', cn); talk.classList.toggle('hidecn', !cn); e.currentTarget.textContent = cn ? '隐藏中文' : '显示中文'; };
+  wcards.forEach(b => b.onclick = () => {
+    run++; mark(null); b.classList.add('sel');
+    sound.play(b.dataset.w).then(ok => ok && b.classList.remove('sel'));
+  });
+  const allBtn = root.querySelector('#all');
+  if (allBtn) allBtn.onclick = () => { if (playing) { run++; sound.stop(); mark(null); setAll(false); } else playFrom(0); };
+  root.querySelector('#slow').onclick = e => { slow = !slow; sound.setRate(slow ? 0.75 : 1); e.currentTarget.classList.toggle('main', slow); e.currentTarget.setAttribute('aria-pressed', String(slow)); };
+  const lp = root.querySelector('#loop'); if (lp) lp.onclick = () => { looping = !looping; lp.classList.toggle('main', looping); lp.setAttribute('aria-pressed', String(looping)); };
+  root.querySelector('#cn').onclick = e => { cn = !cn; store.set('cn', cn); talk.classList.toggle('hidecn', !cn); e.currentTarget.textContent = cn ? '不看中文' : '看中文'; e.currentTarget.setAttribute('aria-pressed', String(!cn)); };
   onLeave(() => { run++; sound.setRate(1); });
 }
 
 function roleView(root, u) {
   // 能演的角色：课文里说话的人（旁白、合唱不算）
   const people = [...new Set(u.lessons.flatMap(l => l.lines.map(x => x.who)))].filter(w => w && !cast(w).narrator);
+  if (!people.length) {
+    root.innerHTML = '<p class="empty">这个单元没有对话角色，去听课文或读课文吧</p>';
+    return;
+  }
   let me = store.get('role:' + u.id, null);
   if (!me || !people.includes(me)) {
-    root.innerHTML = `<div class="card" style="text-align:center"><h3 style="margin-top:0">你想演谁？</h3><p class="zh">选一个角色，轮到你的时候点红色按钮读，别人的台词会自动播放。</p>
+    root.innerHTML = `<div class="card" style="text-align:center"><h3 style="margin-top:0">你想演谁？</h3><p class="zh">选一个角色：别人的话会自动放，听到“叮”一声就轮到你读！</p>
       <div class="wgrid">${people.map(p => `<button class="wcard" data-p="${esc(p)}">${avatar(p).replace('class="ava"', 'class="ava" style="width:64px;height:64px;font-size:36px;background:' + cast(p).color + '"')}<span class="e en">${esc(p)}</span></button>`).join('')}</div></div>`;
     root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { store.set('role:' + u.id, b.dataset.p); roleView(root, u); });
     return;
   }
-  const takes = {}; let run = 0, rec = null;
-  root.innerHTML = `<div class="center" style="margin-bottom:10px"><span class="pill">你演 <b class="en">${esc(me)}</b></span>&nbsp;<button class="pill" id="chg">换角色</button></div>
+  const takes = {}; let run = 0, rec = null, playing = null, state = 'idle', hasTake = false, finishedOnce = false;
+  root.innerHTML = `<div class="center"><span class="pill">你演 <b class="en">${esc(me)}</b></span><button class="pill btn-pill" id="chg">换角色</button></div>
+    <p class="tip" id="rtip" style="margin:0">点气泡可以先听原声，准备好点下面“开始配音”</p>
     <div class="talk" id="talk">${bubbles(u, { me })}</div><div style="height:90px"></div>
     <div class="tools"><button class="btn main" id="go">${icon('play')}开始配音</button><button class="btn" id="replay" disabled>${icon('ear')}听完整配音</button></div>`;
-  $('#chg').onclick = () => { store.set('role:' + u.id, null); run++; roleView(root, u); };
   const all = [...root.querySelectorAll('.bub')];
   const lines = unitLines(u);
+  const goBtn = root.querySelector('#go'), repBtn = root.querySelector('#replay'), rtip = root.querySelector('#rtip');
   const mark = el => { all.forEach(b => b.classList.toggle('now', b === el)); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  function updateBtns() {
+    if (state === 'acting') {
+      goBtn.innerHTML = icon('stop') + '停下';
+      goBtn.classList.add('main');
+      repBtn.disabled = true;
+      repBtn.classList.remove('main');
+      repBtn.innerHTML = icon('ear') + '听完整配音';
+      rtip.textContent = '听到“叮”一声就轮到你读，说完会自动停';
+    } else if (state === 'replaying') {
+      goBtn.innerHTML = (finishedOnce ? icon('redo') + '再演一遍' : icon('play') + '开始配音');
+      goBtn.classList.remove('main');
+      repBtn.disabled = false;
+      repBtn.classList.add('main');
+      repBtn.innerHTML = icon('stop') + '停止播放';
+      rtip.textContent = '正在播放完整配音…';
+    } else {
+      goBtn.innerHTML = (finishedOnce ? icon('redo') + '再演一遍' : icon('play') + '开始配音');
+      goBtn.classList.add('main');
+      repBtn.disabled = !hasTake;
+      repBtn.classList.remove('main');
+      repBtn.innerHTML = icon('ear') + '听完整配音';
+      rtip.textContent = hasTake ? '点“听完整配音”听听自己的表演，也可以再演一遍' : '点气泡可以先听原声，准备好点下面“开始配音”';
+    }
+  }
+  function stopPlay() {
+    run++;
+    rec?.stop(); rec = null;
+    sound.stop();
+    playing?.stop(); playing = null;
+    state = 'idle';
+    mark(null);
+    all.forEach(b => b.classList.remove('rec'));
+    updateBtns();
+  }
+  root.querySelector('#chg').onclick = () => { stopPlay(); store.set('role:' + u.id, null); roleView(root, u); };
+  all.forEach((b, i) => b.onclick = () => {
+    if (state !== 'idle') return;
+    const my = ++run;
+    mark(b);
+    sound.play(lines[i].key).then(ok => { if (ok && my === run) b.classList.remove('now'); });
+  });
   async function go() {
-    const my = ++run; $('#go').innerHTML = icon('pause') + '停下';
+    stopPlay();
+    const my = ++run; state = 'acting'; updateBtns();
     for (let j = 0; j < lines.length && my === run; j++) {
       const ln = lines[j], el = all[j]; mark(el);
-      if (ln.who !== me) { if (!await sound.play(ln.key)) return; await new Promise(r => setTimeout(r, 400)); continue; }
-      const body = el.querySelector('.body');
-      let sc = body.querySelector('.sc'); if (!sc) { sc = document.createElement('div'); sc.className = 'sc'; body.append(sc); }
-      sc.style.color = 'var(--coral)'; sc.textContent = '轮到你了，读吧！（读完会自动停）';
+      if (ln.who !== me) { if (!await sound.play(ln.key) || my !== run) return; await new Promise(r => setTimeout(r, 400)); continue; }
+      const txt = el.querySelector('.txt');
+      let sc = txt.querySelector('.sc'); if (!sc) { sc = document.createElement('div'); sc.className = 'sc'; txt.append(sc); }
+      const restoreSc = () => {
+        const b = store.best('o:' + ln.key);
+        if (b != null) { sc.style.color = `var(--${levelOf(b)})`; sc.textContent = `${b} 分`; }
+        else sc.remove();
+      };
+      el.classList.add('rec');
+      sc.style.color = 'var(--coral)'; sc.textContent = '轮到你了，大声读！（说完自动停）';
       sound.ding(true); await new Promise(r => setTimeout(r, 450));
-      try { rec = await record({ maxSec: 3 + splitWords(ln.en).length * 0.9 }); } catch { toast('需要允许使用麦克风'); break; }
+      if (my !== run) { restoreSc(); return; }
+      try { rec = await record({ maxSec: 3 + splitWords(ln.en).length * 0.9 }); } catch (e) { restoreSc(); toast(micErrorMsg(e), 5000); stopPlay(); return; }
       const r = await rec.finished; rec = null;
+      el.classList.remove('rec');
+      if (my !== run) { restoreSc(); return; }
+      if (!r.heard) {
+        sc.style.color = 'var(--coral)'; sc.textContent = '没听清，离近一点再来一次';
+        await new Promise(r => setTimeout(r, 900));
+        if (my !== run) { restoreSc(); return; }
+        j--; continue;
+      }
+      takes[ln.key] = r; hasTake = true;
+      sc.style.color = 'var(--mute)';
+      sc.textContent = asr.state.phase === 'ready' ? '打分中…' : '已录好，等打分包下好…';
+      const pcm = await to16k(r.samples, r.rate);
       if (my !== run) return;
-      if (!r.heard) { sc.textContent = '没听到，再来一次'; j--; continue; }
-      takes[ln.key] = r; $('#replay').disabled = false;
-      sc.textContent = '打分中…';
-      asr.score(await to16k(r.samples, r.rate), ln.en).then(res => {
+      asr.score(pcm, ln.en).then(res => {
         store.record('o:' + ln.key, res.score);
         sc.style.color = `var(--${levelOf(res.score)})`; sc.textContent = `${res.score} 分`;
-      }).catch(() => { sc.textContent = ''; });
+      }).catch(() => { sc.style.color = 'var(--mute)'; sc.textContent = '已录好'; });
     }
-    if (my === run) { mark(null); $('#go').innerHTML = icon('redo') + '再演一遍'; toast('演完啦！点“听完整配音”听听自己的表演'); }
+    if (my === run) {
+      finishedOnce = true; state = 'idle'; mark(null); updateBtns();
+      if (hasTake) toast('配音完成啦！点“听完整配音”听听自己', 3500);
+    }
   }
   async function replay() {
-    const my = ++run;
+    stopPlay();
+    const my = ++run; state = 'replaying'; updateBtns();
     for (let j = 0; j < lines.length && my === run; j++) {
       const ln = lines[j]; mark(all[j]);
-      if (ln.who === me && takes[ln.key]) { const p = playSamples(takes[ln.key].samples, takes[ln.key].rate); onLeave(p.stop); await p.ended; }
-      else if (!await sound.play(ln.key)) return;
+      if (ln.who === me && takes[ln.key]) {
+        playing = playSamples(takes[ln.key].samples, takes[ln.key].rate);
+        await playing.ended; playing = null;
+      } else if (!await sound.play(ln.key)) return;
+      if (my !== run) return;
       await new Promise(r => setTimeout(r, 300));
     }
-    if (my === run) mark(null);
+    if (my === run) { state = 'idle'; mark(null); updateBtns(); }
   }
-  $('#go').onclick = () => { if ($('#go').textContent.includes('停下')) { run++; rec?.stop(); sound.stop(); mark(null); $('#go').innerHTML = icon('play') + '开始配音'; } else { asr.load().catch(() => {}); go(); } };
-  $('#replay').onclick = replay;
-  onLeave(() => { run++; rec?.stop(); });
+  goBtn.onclick = () => { if (state === 'acting') stopPlay(); else { asr.load().catch(() => {}); go(); } };
+  repBtn.onclick = () => { if (state === 'replaying') stopPlay(); else replay(); };
+  onLeave(stopPlay);
 }
 
 /* ---------- 页面 ---------- */
 const FEATS = [
-  { id: 'listen', name: '听课文', sub: '原声磨耳朵，一句一句跟着听', bg: '#ff8a3d', ic: 'speaker' },
-  { id: 'read', name: '读课文', sub: '跟读录音，逐词打分', bg: '#7c5cff', ic: 'mic', tag: '打分' },
-  { id: 'recite', name: '背课文', sub: '遮住句子，看中文背出来', bg: '#16a34a', ic: 'redo', tag: '打分' },
-  { id: 'touch', name: '课本点读', sub: '哪里不会点哪里', bg: '#2f80ff', ic: 'book' },
-  { id: 'role', name: '分角色配音', sub: '你演一个角色，和课文人物对话', bg: '#e8467c', ic: 'chat' },
+  { id: 'listen', name: '听课文', sub: '连续播原声，先听熟课文', bg: '#ff8a3d', ic: 'speaker' },
+  { id: 'read', name: '读课文', sub: '听一句读一句，马上打分', bg: '#7c5cff', ic: 'mic', tag: '打分' },
+  { id: 'recite', name: '背课文', sub: '遮住英文，看中文背出来', bg: '#16a34a', ic: 'eyeOff', tag: '打分' },
+  { id: 'touch', name: '课本点读', sub: '点哪句读哪句，单词也能点', bg: '#2f80ff', ic: 'book' },
+  { id: 'role', name: '分角色配音', sub: '选一个角色，轮流对话配音', bg: '#e8467c', ic: 'chat' },
   { id: 'words', name: '学单词', sub: '读、记、写、用、练 五步记单词', bg: '#f0a400', ic: 'abc' },
 ];
 const unitKeys = u => unitLines(u).map(l => 'r:' + l.key);
@@ -271,9 +470,9 @@ const unitKeys = u => unitLines(u).map(l => 'r:' + l.key);
 function home() {
   const total = book.units.reduce((a, u) => a + store.stars(unitKeys(u)), 0);
   app.innerHTML = `<header class="hero"><div class="wrap">
-      <div><h1>口语小课堂</h1><p>跟着课本学英语：听一听，读一读，背一背</p>
+      <div><h1>口语小课堂</h1><p>听一听，读一读，跟着课本练口语</p>
         <div class="bookcard"><span class="cover">English<br>1A</span><span><b>${esc(book.book.title)}</b><span>${esc(book.book.sub)}</span></span></div>
-        <span class="total">★ ${total} / ${book.units.length * 3}</span></div>
+        <span class="total">★ 已得 ${total} / ${book.units.length * 3} 颗星</span></div>
       ${heroArt()}</div></header>
     <main class="wrap"><h2 class="sec">选一个单元</h2>
       <div class="units">${book.units.map(u => `<button class="unit" data-u="${u.id}"><span class="no">${esc(u.no)}</span>
@@ -284,12 +483,13 @@ function home() {
 }
 
 function unitPage(u) {
-  const n = unitLines(u).length;
+  const n = unitLines(u).length, wn = (u.words || []).length;
   app.innerHTML = `${bar(u.no + ' · ' + u.title, u.cn, '#')}<main class="wrap">
     <div class="feats">${FEATS.map(f => `<button class="feat" data-f="${f.id}"><span class="ic" style="background:${f.bg}">${icon(f.ic)}</span>
       <span><b>${f.name}${f.tag ? `<span class="tag">${f.tag}</span>` : ''}</b><span>${f.sub}</span></span><span class="go">${icon('next')}</span></button>`).join('')}</div>
-    <p class="tip" style="margin-top:20px">本单元 ${n} 句课文 · ${(u.words || []).length} 个单词 · 跟读 ${starsHtml(store.stars(unitKeys(u)))}</p></main>`;
+    <p class="tip" style="margin-top:20px">共 ${n} 句课文${wn ? ` · ${wn} 个单词` : ''} · 读课文 ${starsHtml(store.stars(unitKeys(u)))}</p></main>`;
   app.querySelector('.bar .wrap').append(asrPill());
+  app.querySelector('main').prepend(asrBanner());
   asr.load().catch(() => {});
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => (location.hash = `${u.id}/${b.dataset.f}`));
 }
@@ -303,7 +503,11 @@ function featPage(u, f, arg) {
   if (!F) return unitPage(u);
   app.innerHTML = `${bar(F.name, u.no + ' · ' + u.title, '#' + u.id)}<main class="wrap"><div id="v" class="stage"></div></main>`;
   const v = $('#v');
-  if (['read', 'recite', 'role'].includes(f)) { app.querySelector('.bar .wrap').append(asrPill()); asr.load().catch(() => {}); }
+  if (['read', 'recite', 'role', 'words'].includes(f)) {
+    app.querySelector('.bar .wrap').append(asrPill());
+    app.querySelector('main').prepend(asrBanner());
+    asr.load().catch(() => {});
+  }
   if (f === 'listen') listenView(v, u, { touch: false });
   else if (f === 'touch') listenView(v, u, { touch: true });
   else if (f === 'role') roleView(v, u);
@@ -334,7 +538,10 @@ function heroArt() {
   </svg>`;
 }
 
-loadBook().then(() => { addEventListener('hashchange', route); route(); }).catch(e => { app.innerHTML = `<p class="empty">课本没加载出来：${esc(e.message)}，请刷新试试</p>`; });
+loadBook().then(() => { addEventListener('hashchange', route); route(); }).catch(() => {
+  app.innerHTML = `<div class="empty"><p>课本打不开，请检查网络后重试</p><button class="btn main" id="reload">${icon('redo')}重新打开</button></div>`;
+  $('#reload').onclick = () => location.reload();
+});
 // 离线缓存 + 多线程打分：第一次装好后台脚本时自动刷新一次，让跨源隔离生效
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
