@@ -99,8 +99,11 @@ want('pencil-case 听成两个词', grade(W('Show me your pencil-case.', [-0.1, 
 want('OK 和 Okay 是同一个词', grade(W('OK!', [-4]), 'okay'), 90, 100);
 want('口音重但贴得上', grade(W('I like pink.', [-1, -1.5, -2]), 'a lie pin'), 85, 100);
 want('读成课本里另一个词', grade(W('bag', [-2]), 'book', [], ['bag', 'book']), 0, 59);
-want('词序读反', grade(W('Good morning.', [-6, -0.1]), 'morning good'), 0, 84);
+want('词序读反', grade(W('Good morning.', [-6, -0.1]), 'morning good'), 0, 59);
 want('意思读反', grade(W('I can fly.', [-0.1, -0.1, -0.1]), "i can't fly", [], ['can', 'cant', 'fly']), 0, 84);
+want('意思读反（分开说）', grade(W('I can fly.', [-0.1, -0.1, -0.1]), 'i can not fly'), 0, 84);
+want('意思读反（连着说）', grade(W('I can fly.', [-0.1, -0.1, -0.1]), 'i cannot fly'), 0, 84);
+want('只读了 I am', grade(W("I'm Koto.", [-0.1, -7]).map((w, i) => i ? w : { ...w, also: ['i am'] }), 'i am', ['Koto']), 0, 84);
 want('人名没读', grade(W('Here, Mr Leo.', [-0.1, -0.1, -12]), 'here mr', ['Leo']), 0, 84);
 want('读成另一个人名', grade(W("I'm Koto.", [-0.1, -7]), "i'm ben", ['Koto', 'Ben']), 0, 84);
 want('句子里换了一个词', grade(W('I like pink.', [-0.1, -0.1, -2]), 'i like green', [], ['pink', 'green']), 0, 84);

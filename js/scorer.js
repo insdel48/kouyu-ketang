@@ -198,20 +198,20 @@ function sound(w) {
 }
 // 把握（对数）变成 0~1：孩子读对的词多数在 -1 以上，没读或读成别的词多数在 -7 以下
 const sure = lp => Math.min(1, Math.max(0, (lp + 7) / 5.6));
-// 听写和原句按顺序对上：返回原句每个词对着听写里第几个词（没对上是 -1）。next(i, j) 给出对得上时用掉几个听写的词
+// 听写和原句按顺序对上：返回原句每个词对着听写里第几个词（没对上是 -1）和用掉了听写里哪些词。next(i, j) 给出对得上时用掉几个听写的词
 function inOrder(n, m, next) {
   const best = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
     const c = next(i, j);
     best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], c && j + c <= m ? best[i + 1][j + c] + 1 : 0);
   }
-  const at = new Array(n).fill(-1);
+  const at = new Array(n).fill(-1), used = new Set();
   for (let i = 0, j = 0; i < n && j < m;) {
     const c = next(i, j);
-    if (c && j + c <= m && best[i][j] === best[i + 1][j + c] + 1) { at[i++] = j; j += c; }
+    if (c && j + c <= m && best[i][j] === best[i + 1][j + c] + 1) { at[i++] = j; for (let k = 0; k < c; k++) used.add(j++); }
     else if (best[i][j] === best[i + 1][j]) i++; else j++;
   }
-  return at;
+  return { at, used };
 }
 // 把“这句贴上去有多大把握”和“自由听写听到了什么”合起来，给每个词 0~1 的分，整句 0~100
 export function grade(ws, heard, names = [], vocab = []) {
@@ -219,12 +219,11 @@ export function grade(ws, heard, names = [], vocab = []) {
   const hw = words(heard || '').map(w => w.key.replace(/'/g, ''));
   const ks = ws.map(w => [w.key, ...(w.also || [])].map(x => x.replace(/[' ]/g, '')));
   // pencil-case 听成 pencil case 这类：相邻两个词拼起来也算
-  const at = inOrder(ws.length, hw.length, (i, j) => ks[i].includes(hw[j]) ? 1 : ks[i].includes(hw[j] + hw[j + 1]) ? 2 : 0);
-  const used = new Set(at.filter(j => j >= 0));
+  const { at, used } = inOrder(ws.length, hw.length, (i, j) => ks[i].includes(hw[j]) ? 1 : ks[i].includes(hw[j] + hw[j + 1]) ? 2 : 0);
   // 这个词在听写里该在的位置：前后对上的词之间，还没对上的那些
   const slot = i => {
     const lo = Math.max(-1, ...at.slice(0, i)), hi = Math.min(hw.length, ...at.slice(i + 1).filter(j => j >= 0));
-    return hw.slice(lo + 1, Math.max(lo + 1, hi)).filter(h => !ks.flat().includes(h));
+    return hw.filter((h, j) => j > lo && j < hi && !used.has(j) && !ks.flat().includes(h));
   };
   const out = ws.map(({ also, share = 0, ...w }, i) => {
     let p = sure(w.lp);
@@ -236,9 +235,15 @@ export function grade(ws, heard, names = [], vocab = []) {
       if (w.lp > -6 && here.some(h => !known.has(h) && h[0] === ks[i][0][0] && sound(h) === sound(ks[i][0]))) p = Math.max(p, 0.55);
       // 清清楚楚听成了课本里另一个词（bag 读成 book、pink 读成 green），或者读反了意思（can 读成 can't）：不算读对
       if (lone && w.lp < -0.8 && share < 0.15 && here[0].length > 2 && known.has(here[0])) p = Math.min(p, 0.3);
-      if (here.some(h => h === ks[i][0] + 't' || h === ks[i][0] + 'nt')) p = Math.min(p, 0.1);
+      if (hw.some((h, j) => !used.has(j) && ks[i].includes(h))) p = Math.min(p, 0.1);  // 词读了，可次序反了
     }
     return { ...w, share, p, hit: at[i] >= 0 };
+  });
+  // 意思读反了（can 读成 can't、cannot、can not）
+  out.forEach((w, i) => {
+    if (!/^(can|do|does|is|am|are)$/.test(w.key)) return;
+    const after = at[i] >= 0 && hw[at[i] + 1] === 'not' && !used.has(at[i] + 1);
+    if (after || slot(i).some(h => [w.key + 't', w.key + 'nt', w.key + 'not'].includes(h))) w.p = Math.min(w.p, 0.1);
   });
   // 一个词也没听出来，或只听到一点点：多半没读，贴得上也是巧合
   if (!used.size && hw.length < out.length / 2) out.forEach(w => { if (hw.length || out.length > 1 || (w.lp < -1 && w.share < 0.15)) w.p *= 0.25; });
@@ -246,7 +251,11 @@ export function grade(ws, heard, names = [], vocab = []) {
   const extra = hw.filter((h, j) => !used.has(j) && !ks.flat().includes(h)).length;
   if (extra <= out.filter(isName).length * 3) out.forEach((w, i) => {
     if (!isName(w) || w.hit) return;
-    const here = slot(i), said = (here.length || w.lp > -6) && !here.some(h => nameSet.has(h));
+    // 这个位置听到的声音，够不够分给没对上的这几个词
+    const here = slot(i); let l = i, r = i;
+    while (l > 0 && at[l - 1] < 0) l--;
+    while (r + 1 < at.length && at[r + 1] < 0) r++;
+    const said = (w.lp > -6 || (w.lp > -10 && here.length > r - l)) && !here.some(h => nameSet.has(h));
     if (said && [out[i - 1], out[i + 1]].some(x => x && (isName(x) ? x.p >= 0.8 : x.p >= 0.5))) w.p = Math.max(w.p, 0.8);
   });
   const f = p => Math.min(1, Math.max(0, (p - 0.1) / 0.6));

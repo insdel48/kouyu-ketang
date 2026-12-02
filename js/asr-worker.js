@@ -15,6 +15,7 @@ ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardw
 ort.env.logLevel = 'error';
 
 const got = {}, CACHE = 'asr-v2';
+const sha256 = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
 async function get([name, size, sha]) {
   const cache = await caches.open(CACHE), hit = await cache.match(FROM + name);
   if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length === size) return b; }
@@ -35,8 +36,7 @@ async function get([name, size, sha]) {
     postMessage({ type: 'progress', loaded: Object.values(got).reduce((a, b) => a + b, 0), total: TOTAL });
   }
   clearTimeout(timer);
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', out))].map(b => b.toString(16).padStart(2, '0')).join('');
-  if (n !== size || hash !== sha) throw new Error(name + ' 没下完整');
+  if (n !== size || await sha256(out) !== sha) throw new Error(name + ' 没下完整');
   await cache.put(FROM + name, new Response(out)).catch(() => {});  // 存不下也先用着
   return out;
 }
@@ -44,8 +44,12 @@ async function build() {
   const pieces = await (await fetch(new URL('../data/pieces.json', import.meta.url))).json();
   const m = {};
   for (const k in FILES) m[k] = await get(FILES[k]);
-  // 存的文件坏了：清掉，外面自动再试时重新下
-  const s = await makeScorer(ort, m, pieces).catch(async e => { await caches.delete(CACHE); throw e; });
+  const s = await makeScorer(ort, m, pieces).catch(async e => {
+    // 存的文件坏了才清掉，外面自动再试时重新下
+    const c = await caches.open(CACHE);
+    for (const k in FILES) if (await sha256(m[k]) !== FILES[k][2]) await c.delete(FROM + FILES[k][0]);
+    throw e;
+  });
   await s.score(Float32Array.from({ length: 24000 }, (_, i) => i > 8000 && i < 16000 ? Math.random() - 0.5 : 0), 'hello');  // 先空跑一遍，孩子第一句不用等它热身
   return s;
 }

@@ -94,7 +94,8 @@ export async function record({ text, onLevel }) {
     loudFor = loud ? loudFor + dt : 0;
     if (loudFor > 0.05) { if (first < 0) first = total; lastLoud = total; }
     onLevel?.(Math.min(1, rms / peak));
-    const quiet = lastLoud < 0 ? 0 : total - lastLoud;
+    // 停口多久了。声音轻得量不出来时，听识别模型的
+    const quiet = lastLoud >= 0 ? total - lastLoud : ans && !ans.res.silent ? ans.res.rest + total - ans.at : 0;
     if (asr.state.phase === 'ready') {
       // 停口一会儿就先认一遍；一直有声音（开着电视）或没听见声音（特别轻），隔一秒多也认一遍
       if (!job && total > 0.5 && ((quiet >= 0.25 && !fresh(asked)) || total - asked >= 1.2)) peek();
