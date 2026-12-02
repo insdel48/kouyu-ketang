@@ -100,7 +100,7 @@ svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentCo
 .ctrl { display: flex; justify-content: center; align-items: center; gap: clamp(16px, 6vw, 48px); }
 .sbtn { display: grid; justify-items: center; gap: 6px; font-size: 15px; color: var(--mute); }
 .sbtn .c { width: 64px; height: 64px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 28px; color: var(--sky); }
-.sbtn[disabled] { visibility: hidden; }  
+.sbtn[disabled] { visibility: hidden; }
 .sbtn.on .c { background: var(--sky); color: #fff; }
 .mic { position: relative; display: grid; justify-items: center; gap: 8px; font-weight: 700; }
 .mic .c { width: 96px; height: 96px; border-radius: 50%; background: var(--coral); color: #fff; display: grid; place-items: center; font-size: 40px; box-shadow: 0 6px 0 #c94a22, 0 10px 24px #ff6a3d66; }
@@ -292,7 +292,7 @@ body.reading { overflow: hidden; }
 .unit-main { display: grid; gap: 4px; color: inherit; text-decoration: none; }
 .unit .btn-pill { justify-self: start; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 /* 窄一点的屏：顶栏固定两行（返回＋右边按钮一行，四种用法一行），按钮增减时书不跳 */
-@media (max-width: 900px) and (min-height: 601px) {
+@media (max-width: 900px) and (min-height: 601px), (max-width: 500px) {
   .rbar { display: grid; grid-template-columns: auto 1fr; }
   .modes { grid-column: 1 / -1; grid-row: 2; }
   .modes button { flex: 1; }
@@ -306,9 +306,9 @@ body.reading { overflow: hidden; }
   .sbtns { grid-column: 1; }
   .sres { min-height: 146px; align-content: center; }
 }
-@media (max-width: 360px) and (min-height: 601px) { .modes button .ic, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
+@media (max-width: 360px) { .modes button .ic, .seg button .i { display: none; } .seg button { padding: 0 9px; } }
 @media (max-width: 360px) { .rbtn.wide .i { display: none; } }
-@media (max-width: 900px) and (max-height: 600px) { .modes button, .rbtn.wide { padding: 0 8px; font-size: 14px; gap: 3px; } .modes button .i, .rbtn.wide .i { font-size: 17px; } }
+@media (min-width: 501px) and (max-width: 900px) and (max-height: 600px) { .modes button, .rbtn.wide { padding: 0 8px; font-size: 14px; gap: 3px; } .modes button .i, .rbtn.wide .i { font-size: 17px; } }
 @media (orientation: landscape) and (max-height: 600px) {
   .rbar { padding: 4px 8px; } .rbtn, .modes button { height: 40px; min-height: 40px; }
   .sline .big { font-size: 26px; } .sctrl { min-height: 96px; margin-top: 4px; }

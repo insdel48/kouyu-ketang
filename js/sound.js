@@ -2,16 +2,16 @@ import { awake } from './awake.js';
 // 播放课文原声（mp3）。同一时间只放一个。
 const el = new Audio();
 el.preload = 'auto';
-let token = 0, pending = null, onFail = () => {};
+let token = 0, pending = null, cur = '', onFail = () => {};
 export const setFail = f => { onFail = f; };
-export const playing = () => !!pending;
+export const playing = key => !!pending && cur === key;
 export let rate = 1;
 export function setRate(r) { rate = r; el.playbackRate = r; }
 // 停下时让正在等的播放立刻返回 false，调用方就知道被打断了
 export function stop() { token++; el.pause(); pending?.(false); pending = null; }
 // slow：这一次放慢（刚才没读准，带着慢慢读）
 export function play(key, { slow = false } = {}) {
-  stop(); awake();
+  stop(); awake(); cur = key;
   const my = token;
   el.src = `audio/${key}.mp3`;
   el.playbackRate = slow ? Math.min(rate, 0.75) : rate;

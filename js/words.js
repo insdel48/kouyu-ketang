@@ -18,6 +18,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // 每个单元每一步做到哪儿了：换去别的步骤、回课本看一眼，回来接着做
 const kept = new Map();
+export const wordsKept = () => kept.size > 0;
 export function wordsView(root, u, step, leaveTo, leaveLabel) {
   const ws = u.words || [];
   if (!ws.length) { root.innerHTML = '<p class="empty">这个单元还没有单词练习</p>'; return; }
@@ -75,7 +76,7 @@ function read(box, ws, others, u, ctx) {
   asr.load().catch(() => {});
   const inner = document.createElement('div'); box.append(inner);
   const offBanner = asrBanner(box);
-  const off = drill(inner, ws.map(w => ({ key: wordKey(w), en: w.en, cn: w.cn, pic: w.pic })), { start: ctx.saved || 0, onIndex: i => ctx.save(i), onNext: ctx.onNext });
+  const off = drill(inner, ws.map(w => ({ key: wordKey(w), en: w.en, cn: w.cn, pic: w.pic })), { start: ctx.saved || 0, onIndex: i => i ? ctx.save(i) : ctx.clear(), onNext: ctx.onNext });
   return () => { off(); offBanner(); };
 }
 
@@ -93,7 +94,7 @@ function remember(box, ws, others, u, ctx) {
   function start() { sh = qShell(box); show(0); }
   function show(dir) {
     if (!q.length) return over();
-    busy = false; ctx.save(q);
+    busy = false; if (q.length < ws.length) ctx.save(q);
     const w = q[0];
     let back = false;
     change(sh.q, `<div class="flip" id="fc" role="button" tabindex="0" aria-label="翻开卡片"><div class="flip-in">
@@ -102,13 +103,13 @@ function remember(box, ws, others, u, ctx) {
       <div class="nav two-up"><button class="btn" id="no" hidden>${icon('redo')}还不熟</button><button class="btn main" id="yes" hidden>${icon('check')}记住了</button></div>`, dir);
     sh.count(`还剩 ${q.length} 张`);
     const $ = s => sh.q.querySelector(s), fc = $('#fc');
-    const say = () => sound.playing() ? sound.stop() : sound.play(wordKey(w));
+    const say = () => sound.playing(wordKey(w)) ? sound.stop() : sound.play(wordKey(w));
     const open = () => {
       if (back || busy) return;
       back = true; fc.classList.add('turned'); fc.setAttribute('aria-label', '再听一遍读音');
       fc.querySelector('.rear').removeAttribute('aria-hidden'); fc.querySelector('.front').setAttribute('aria-hidden', 'true');
       [$('#no'), $('#yes')].forEach(b => { b.hidden = false; enter(b, { s: 0.94 }); });
-      say();
+      sound.play(wordKey(w));
     };
     fc.onclick = () => back ? say() : open();
     fc.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fc.click(); } };
@@ -117,7 +118,7 @@ function remember(box, ws, others, u, ctx) {
     $('#no').onclick = async () => {
       if (busy) return; busy = true;
       await finished(animate(fc, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-18px) scale(.9)' }], { t: 'swap', e: 'in', fill: 'forwards' }));
-      if (!box.isConnected) return;
+      if (!ctx.alive()) return;
       q.push(q.shift()); show(1);
     };
   }
@@ -130,7 +131,7 @@ function write(box, ws, others, u, ctx) {
   function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    ctx.save({ i, right });
+    if (i) ctx.save({ i, right });
     if (i >= ws.length) return done(box, right, ws.length, 'w:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = ws[i], target = w.en.toLowerCase(), letters = [...target].filter(c => /[a-z]/.test(c));
     const extra = shuffle([...'abcdefghijklmnopqrstuvwxyz'].filter(c => !letters.includes(c))).slice(0, letters.length > 6 ? 1 : 2);
@@ -166,11 +167,10 @@ function write(box, ws, others, u, ctx) {
     }
     $('#say').onclick = () => $('#say').classList.contains('on') ? sound.stop() : say();
     $('#del').onclick = () => { if (!locked && typed.length) unput(); };
-    slots.forEach((s, n) => s.onclick = () => { while (!locked && typed.length > n) unput(); });  // 点格子里的字母，退回到那一格
     const next = async ms => { await wait(ms); if (alive()) { i++; show(); } };
     $('#skip').onclick = async () => {
       if (locked) return;
-      locked = true; state();
+      locked = true; state(); ctx.save({ i: i + 1, right });
       letters.forEach((c, n) => { const same = typed[n]?.c === c, b = put(n, c); if (!same) enter(b, { dy: 8, delay: n * 30 }); });
       verdict('good');
       await say(); if (!alive()) return;
@@ -190,7 +190,7 @@ function write(box, ws, others, u, ctx) {
       const ok = typed.map(t => t.c).join('') === letters.join('');
       verdict(ok ? 'good' : 'bad'); sound.ding(ok);
       if (ok) {
-        right++; store.record('w:' + wordKey(w), 100);
+        right++; ctx.save({ i: i + 1, right }); store.record('w:' + wordKey(w), 100);
         slots.forEach((s, n) => animate(s.firstChild, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], { t: 'move', delay: n * 35 }));
         await wait(500); if (!alive()) return;
         await say(); if (!alive()) return;
@@ -216,7 +216,7 @@ function use(box, ws, others, u, ctx) {
   function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    ctx.save({ qs, i, right });
+    if (i) ctx.save({ qs, i, right });
     if (i >= qs.length) return done(box, right, qs.length, 'u:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = qs[i], re = new RegExp(`\\b${w.en}\\b`, 'i');
     const pool = [...ws, ...others].filter(x => x !== w && x.en.toLowerCase() !== w.en.toLowerCase());
@@ -238,6 +238,7 @@ function use(box, ws, others, u, ctx) {
       bl.classList.remove('wait'); bl.removeAttribute('aria-hidden');
       fly(b.querySelector('.e').getBoundingClientRect(), bl);
       if (!miss) right++;
+      ctx.save({ qs, i: i + 1, right });
       miss = false;
       await sound.play(exKey(w)); if (!alive()) return;
       await wait(500); if (!alive()) return;
@@ -254,7 +255,7 @@ function test(box, ws, others, u, ctx) {
   function start() { sh = qShell(box); show(0); }
   function show(dir = 1) {
     if (!alive()) return;
-    ctx.save({ qs, i, right });
+    if (i) ctx.save({ qs, i, right });
     if (i >= qs.length) return done(box, right, qs.length, 't:' + u.id, ctx, () => { i = 0; right = 0; start(); });
     const w = qs[i];
     const pool = shuffle([...ws, ...others].filter(x => x !== w && x.pic !== w.pic));
@@ -281,6 +282,7 @@ function test(box, ws, others, u, ctx) {
       locked = true;
       b.classList.add('right');
       if (!tried) right++;
+      ctx.save({ qs, i: i + 1, right });
       sound.ding(true);
       await wait(300); if (!alive()) return;
       await say(); if (!alive()) return;

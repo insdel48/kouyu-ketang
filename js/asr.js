@@ -1,4 +1,4 @@
-// 和打分老师说话：load() 预备模型（第一次要下载约 100MB，之后离线可用），score() 给一段录音和原句
+// 和打分老师说话：load() 预备模型（第一次要下载约 80MB，之后离线可用），score() 给一段录音和原句
 let w, ready, seq = 0;
 const wait = new Map(), listeners = new Set();
 export const state = { phase: 'idle', loaded: 0, total: 0, error: '' };
@@ -14,9 +14,12 @@ const retry = () => { if (state.phase === 'error') load().catch(() => {}); };
 addEventListener('online', () => { tries = 0; retry(); });
 export function load() {
   if (ready) return ready;
-  w = new Worker(new URL('./asr-worker.js', import.meta.url), { type: 'module' });
-  state.phase = 'loading'; emit();
+  state.phase = 'loading'; state.loaded = state.total = 0; emit();
   ready = new Promise((res, rej) => {
+    try { w = new Worker(new URL('./asr-worker.js', import.meta.url), { type: 'module' }); } catch (e) {
+      setTimeout(() => { ready = null; state.phase = 'error'; emit(); retryLater(); });
+      rej(e); return;
+    }
     w.onmessage = ({ data: d }) => {
       if (d.type === 'progress') { state.loaded = d.loaded; state.total = d.total; emit(); }
       else if (d.type === 'ready') { state.phase = 'ready'; tries = 0; emit(); res(); }

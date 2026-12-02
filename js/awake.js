@@ -1,8 +1,13 @@
 // 在听、在读、在点的时候不让屏幕自己熄掉；三分钟没动静就放开
-let lock = null, timer = 0, until = 0;
+let lock = null, asking = false, timer = 0, until = 0;
 async function hold() {
-  if (lock || document.hidden || !navigator.wakeLock) return;
-  try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch {}
+  if (lock || asking || document.hidden || !navigator.wakeLock) return;
+  asking = true;
+  try {
+    const l = await navigator.wakeLock.request('screen');
+    if (Date.now() > until) l.release(); else { lock = l; l.onrelease = () => { if (lock === l) lock = null; }; }
+  } catch {}
+  asking = false;
 }
 export function awake() {
   until = Date.now() + 180000;

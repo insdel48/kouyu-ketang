@@ -15,7 +15,11 @@ async function mic() {
   if (stream && stream.active) return;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nomic');
   asking ??= navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
-    .then(s => { stream = s; src = null; }).finally(() => { asking = null; });
+    .then(s => {
+      // 等授权的时候已经切走了：这支麦克风不留着
+      if (document.hidden) { s.getTracks().forEach(t => t.stop()); throw new DOMException('hidden', 'AbortError'); }
+      stream = s; src = null;
+    }).finally(() => { asking = null; });
   await asking;
 }
 

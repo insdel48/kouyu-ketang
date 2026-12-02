@@ -26,29 +26,41 @@ export async function takeKeyFromLink() {
   return takeKey(m[1]);
 }
 // 从桌面图标打开、存的东西和浏览器不通时：把复制好的家庭链接粘贴进来
+// 装书时正好没网：先记着，连上网自己装
+const P = 'kouyu.pendingkey';
+export function takePendingKey() {
+  let raw = null; try { raw = localStorage.getItem(P); } catch {}
+  return raw && !hasKey() ? takeKey(raw) : Promise.resolve(null);
+}
 export const takeKeyFromText = t => { const m = String(t).match(/[#?&]k=([A-Za-z0-9_-]{40,})/); return m ? takeKey(m[1]) : Promise.resolve(null); };
 // 返回 true 装好了；false 钥匙不对；'net' 没连上网，验不了
 async function takeKey(raw) {
   let buf;
-  try { buf = await (await fetch('book/check.bin')).arrayBuffer(); } catch { return 'net'; }
+  try {
+    const r = await fetch('book/check.bin');
+    if (!r.ok) throw new Error('check ' + r.status);
+    buf = await r.arrayBuffer();
+  } catch { try { localStorage.setItem(P, raw); } catch {} return 'net'; }
   try {
     const key = await importKey(raw);
     const txt = new TextDecoder().decode(await decrypt(key, buf));
     if (txt !== 'kouyu') throw new Error('bad');
-    try { localStorage.setItem(K, raw); } catch {}
-    navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
     keyP = Promise.resolve(key);
+    try { localStorage.removeItem(P); localStorage.setItem(K, raw); } catch { return 'mem'; }  // 这台设备记不住（无痕窗口），这次照样能看
+    navigator.storage?.persist?.().catch(() => {});  // 请系统别因为久不用就清掉课本和星星
     return true;
-  } catch { return false; }
+  } catch { try { localStorage.removeItem(P); } catch {} return false; }
 }
 
 export function hasKey() {
+  if (keyP) return true;
   try { return !!localStorage.getItem(K); } catch { return false; }
 }
 function getKey() {
   if (!keyP) {
     let raw = null; try { raw = localStorage.getItem(K); } catch {}
-    keyP = raw ? importKey(raw) : Promise.reject(new Error('nokey'));
+    if (!raw) return Promise.reject(new Error('nokey'));
+    keyP = importKey(raw);
   }
   return keyP;
 }
@@ -73,8 +85,12 @@ export async function prefetchAll(files) {
   prefetching = true;
   try {
     for (const f of files) { if (fetched.has(f)) continue;
-      if (!await caches.match(f)) await fetch(f, { priority: 'low' });
+      if (!await caches.match(f)) { const r = await fetch(f, { priority: 'low' }); if (!r.ok) throw new Error(f); }
       fetched.add(f); }
-  } catch { addEventListener('online', () => prefetchAll(files), { once: true }); }
+  } catch {  // 没下成的不算下过：连上网、或过一会儿接着下
+    const again = () => { clearTimeout(t); removeEventListener('online', again); prefetchAll(files); };
+    const t = setTimeout(again, 60000);
+    addEventListener('online', again);
+  }
   prefetching = false;
 }
