@@ -79,6 +79,7 @@ export function reader(app, start) {
     n = Math.min(TOTAL, Math.max(1, to));
     const ps = spreadOf(n);
     n = ps[0]; store.set('page', n);
+    if (location.hash !== '#p' + n) history.replaceState(null, '', '#p' + n);  // 刷新后还在这一页
     spread.innerHTML = ps.map(p => `<div class="page" data-p="${p}"><img alt="课本${esc(labelOf(p))}"><div class="spots">${(pageOf(p)?.spots || []).map(s => spotHtml(p, s)).join('')}</div></div>`).join('');
     spread.classList.toggle('two', ps.length === 2);
     fit();
