@@ -131,6 +131,7 @@ export function reader(app, start) {
   // 翻到第 to 页。keepRun：读着、演着自动翻，不打断
   function turnTo(to, { keepRun = false, instant = false, v = 0 } = {}) {
     scrub++;  // 页码条还没换好的那次作废
+    sheetSpot = null;  // 去新的页了：转屏时留在新页
     if (!keepRun) { stopAll(); hideSheet(); }
     n = spreadOf(Math.min(TOTAL, Math.max(1, to)))[0];
     chrome();

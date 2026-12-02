@@ -137,9 +137,9 @@ export function makeBook(stage, book, { total, build, onTurn, onSettle, canDrag 
     const d = g; g = null; cancelAnimationFrame(d.raf);
     if (!d.on) return;
     const v = e.timeStamp - d.lt > 80 ? 0 : d.v;  // 停住再松手不算甩
-    if (e.type !== 'pointerup') { if (!d.still) run(d.home); return; }  // 系统收走了这次拖动：落回原处
+    if (e.type !== 'pointerup') { if (d.still) release(); else run(d.home); return; }  // 系统收走了这次拖动：落回原处
     setTimeout(() => { dragged = false; }, 60);
-    if (d.still) { const dx = e.clientX - d.x; const to = target - Math.sign(dx); if (Math.abs(dx) > 60 && to >= 0 && to <= maxIdx()) onTurn(to); return; }
+    if (d.still) { const dx = e.clientX - d.x; const to = target - Math.sign(dx); if (Math.abs(dx) > 60 && to >= 0 && to <= maxIdx()) onTurn(to); else release(); return; }
     const span = two ? 2 * pw : Math.max(pw, stage.clientWidth);
     // 甩了一下：往甩的方向翻；慢慢放手：拖过三成就翻
     const want = v < -0.35 ? Math.floor(pos) + 1 : v > 0.35 ? Math.ceil(pos) - 1 : Math.abs(pos - d.home) > 0.3 ? d.home + Math.sign(pos - d.home) : d.home;
