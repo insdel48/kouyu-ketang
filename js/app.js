@@ -358,7 +358,15 @@ function heroArt() {
     $('#reload').onclick = () => location.reload();
     return;
   }
-  addEventListener('hashchange', route); route();
+  // 页面已经开着时再点家庭链接，只是地址 # 后面变了、页面不会重新加载：这里也要认钥匙
+  addEventListener('hashchange', async () => {
+    if (location.hash.startsWith('#k=')) {
+      const r = await takeKeyFromLink();
+      toast(r ? '课本已经装好，以后直接打开就能用' : '这个链接打不开课本，请让家长重新发一次', 4500);
+    }
+    route();
+  });
+  route();
   if (keyRes === false) toast('这个链接打不开课本，请让家长重新发一次', 5000);
   if (keyRes === true) toast('课本已经装好，以后直接打开就能用', 4000);
 })();

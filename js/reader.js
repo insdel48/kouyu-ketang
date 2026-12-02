@@ -133,7 +133,9 @@ export function reader(app, start) {
   }
 
   function stopAll() {
+    const was = playingAll;
     run++; playingAll = false;
+    if (was) setTimeout(renderOpts);
     sound.stop(); playing?.stop(); playing = null; rec?.stop();
     mark(null); spread.querySelectorAll('.spot.turn').forEach(b => b.classList.remove('turn'));
   }

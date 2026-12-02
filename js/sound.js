@@ -1,16 +1,20 @@
 // 播放课文原声（mp3）。同一时间只放一个。
 const el = new Audio();
 el.preload = 'auto';
-let token = 0;
+let token = 0, pending = null;
 export let rate = 1;
 export function setRate(r) { rate = r; el.playbackRate = r; }
-export function stop() { token++; el.pause(); }
+// 停下时让正在等的播放立刻返回 false，调用方就知道被打断了
+export function stop() { token++; el.pause(); pending?.(false); pending = null; }
 export function play(key) {
-  const my = ++token;
+  stop();
+  const my = token;
   el.src = `audio/${key}.mp3`;
   el.playbackRate = rate;
   return new Promise(res => {
-    const end = () => { el.onended = el.onerror = null; res(my === token); };
+    const end = () => { el.onended = el.onerror = null; if (pending === done) pending = null; res(my === token); };
+    const done = ok => { el.onended = el.onerror = null; res(ok); };
+    pending = done;
     el.onended = end; el.onerror = end;
     el.play().catch(end);
   });
