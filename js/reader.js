@@ -31,7 +31,7 @@ async function say(id) {
 const unitOf = n => book.units.find(u => u.pages && n >= u.pages[0] && n <= u.pages[1]);
 
 export function reader(app, start) {
-  let n = Math.min(TOTAL, Math.max(1, start || 1));
+  let n = Math.min(TOTAL, Math.max(1, start || 1)), want = n;  // n 摊开面的第一页；want 真正要看的那页（可能是右页，转屏时留在它）
   let mode = store.get('mode', 'tap');
   if (!MODES.some(m => m.id === mode) || mode === 'act') mode = 'tap';
   let playingAll = false;
@@ -65,8 +65,8 @@ export function reader(app, start) {
 
   const ro = new ResizeObserver(() => {
     // 读着、跟读面板开着的时候转屏：留在那一页
-    const keep = playingAll && reading || (sheet.open && sheetSpot ? +sheetSpot.closest('.page').dataset.p : 0) || n;
-    if (bk.layout(twoUp(), keep)) { n = bk.pages[0]; chrome(); markLive(); }
+    const keep = playingAll && reading || (sheet.open && sheetSpot ? +sheetSpot.closest('.page').dataset.p : 0) || want;
+    if (bk.layout(twoUp(), keep)) { want = keep; n = bk.pages[0]; chrome(); markLive(); }
     if (sheet.open) liftBook();
   });
   ro.observe(stage);
@@ -133,7 +133,8 @@ export function reader(app, start) {
     scrub++;  // 页码条还没换好的那次作废
     sheetSpot = null;  // 去新的页了：转屏时留在新页
     if (!keepRun) { stopAll(); hideSheet(); }
-    n = spreadOf(Math.min(TOTAL, Math.max(1, to)))[0];
+    want = Math.min(TOTAL, Math.max(1, to));
+    n = spreadOf(want)[0];
     chrome();
     spread.querySelectorAll('.page.live').forEach(el => { if (!ps().includes(+el.dataset.p)) { el.classList.remove('live'); el.inert = true; } });  // 正在翻走的页不再接点击和键盘
     return bk.go(bk.idxOf(n), { instant, v });
