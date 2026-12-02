@@ -44,12 +44,14 @@ export function audioKeys() {
   for (const u of book.units) for (const w of u.words || []) if (w.ex) out.add(exKey(w));
   return [...out];
 }
-// 书页上每一处的点击区：比字大一圈好点；挨得近的从两边字的正中间分开，不互相压（tools/check.mjs 核对点中间就是它）
+// 书页上每一处的点击区：比字大一圈好点；挨得近的从中间分开，但谁也不切进自己的字里。
+// 字框本身就压着的（斜着排的歌词），小的放上层。返回 [x, y, w, h, 层]（tools/check.mjs 核对点在字上就是它）
 const PAD = [0.018, 0.011];
 export function tapBoxes(spots) {
   const raw = spots.map(s => s.b), jump = spots.map(s => spotId(s).startsWith('go:'));
+  const area = raw.map(r => r[2] * r[3]), rank = area.map(a => area.filter(b => b > a).length);
   return raw.map((r, i) => {
-    if (jump[i]) return r;
+    if (jump[i]) return [...r, 0];
     const lo = [r[0] - PAD[0], r[1] - PAD[1]], hi = [r[0] + r[2] + PAD[0], r[1] + r[3] + PAD[1]];
     raw.forEach((o, j) => {
       if (j === i || jump[j]) return;
@@ -57,9 +59,19 @@ export function tapBoxes(spots) {
       const gap = a => Math.max(o[a] - r[a] - r[a + 2], r[a] - o[a] - o[a + 2]);
       const a = gap(0) / PAD[0] > gap(1) / PAD[1] ? 0 : 1;
       if (gap(a) >= 2 * PAD[a]) return;
-      if (o[a] + o[a + 2] / 2 >= r[a] + r[a + 2] / 2) hi[a] = Math.min(hi[a], (r[a] + r[a + 2] + o[a]) / 2);
-      else lo[a] = Math.max(lo[a], (r[a] + o[a] + o[a + 2]) / 2);
+      if (o[a] + o[a + 2] / 2 >= r[a] + r[a + 2] / 2) hi[a] = Math.min(hi[a], Math.max(r[a] + r[a + 2], (r[a] + r[a + 2] + o[a]) / 2));
+      else lo[a] = Math.max(lo[a], Math.min(r[a], (r[a] + o[a] + o[a + 2]) / 2));
     });
-    return [lo[0], lo[1], hi[0] - lo[0], hi[1] - lo[1]];
+    // 多出来的一圈不许盖到别人的字上
+    const cross = (o, x0, y0, x1, y1) => o[0] < x1 && x0 < o[0] + o[2] && o[1] < y1 && y0 < o[1] + o[3];
+    raw.forEach((o, j) => {
+      if (j === i || jump[j]) return;
+      for (const a of [1, 0]) {
+        const strip = (p, q) => a ? cross(o, lo[0], p, hi[0], q) : cross(o, p, lo[1], q, hi[1]);
+        if (strip(lo[a], r[a])) lo[a] = Math.min(r[a], Math.max(lo[a], o[a] + o[a + 2]));
+        if (strip(r[a] + r[a + 2], hi[a])) hi[a] = Math.max(r[a] + r[a + 2], Math.min(hi[a], o[a]));
+      }
+    });
+    return [lo[0], lo[1], hi[0] - lo[0], hi[1] - lo[1], rank[i]];
   });
 }

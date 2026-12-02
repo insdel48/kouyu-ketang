@@ -58,14 +58,18 @@ for (const p of book.pages || []) for (const s of p.spots) {
     onPage.add(k);
   }
 }
-// 点一处字的正中间，点到的必须就是它（曾经气泡的点击区互相压住，点这句读了旁边那句）
+// 点在一处的字上，点到的必须就是它（曾经气泡的点击区互相压住，点这句读了旁边那句）。字框本身就重叠的地方不算，但正中间一定要对
 for (const p of book.pages || []) {
-  const boxes = tapBoxes(p.spots);
-  boxes.forEach((b, i) => {
-    const [x, y, w, h] = p.spots[i].b, cx = x + w / 2, cy = y + h / 2;
-    const hit = boxes.findLastIndex(o => o[0] <= cx && cx <= o[0] + o[2] && o[1] <= cy && cy <= o[1] + o[3]);
-    if (hit !== i && spotId(p.spots[hit] || p.spots[i]) !== spotId(p.spots[i])) bad(`第 ${p.n} 页点 ${spotId(p.spots[i])} 的中间会点到 ${spotId(p.spots[hit] || { k: '空白' })}：检查 tapBoxes 或 tools/spots-fix.json`);
-    if (b[2] <= 0 || b[3] <= 0) bad(`第 ${p.n} 页 ${spotId(p.spots[i])} 的点击区被挤没了`);
+  const boxes = tapBoxes(p.spots), inside = (b, x, y) => b[0] <= x && x <= b[0] + b[2] && b[1] <= y && y <= b[1] + b[3];
+  const hit = (x, y) => boxes.reduce((best, b, i) => inside(b, x, y) && (best < 0 || b[4] >= boxes[best][4]) ? i : best, -1);
+  p.spots.forEach((s, i) => {
+    const [x, y, w, h] = s.b;
+    for (const fx of [.05, .25, .5, .75, .95]) for (const fy of [.1, .5, .9]) {
+      const px = x + w * fx, py = y + h * fy, mid = fx === .5 && fy === .5;
+      if (!mid && p.spots.some((o, j) => j !== i && inside(o.b, px, py))) continue;
+      const k = hit(px, py);
+      if (k < 0 || k !== i && spotId(p.spots[k]) !== spotId(s)) { bad(`第 ${p.n} 页点在 ${spotId(s)} 的字上会点到 ${k < 0 ? '空白' : spotId(p.spots[k])}：检查 js/data.js 的 tapBoxes 或 tools/spots-fix.json`); return; }
+    }
   });
 }
 for (const u of book.units) for (const les of u.lessons) les.lines.forEach((_, i) => {

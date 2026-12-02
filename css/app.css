@@ -150,7 +150,7 @@ svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentCo
 .wcard .c { font-size: 14px; color: var(--mute); }
 .wcard[disabled] { opacity: .55; cursor: default; }
 .wcard.text { padding: 20px 8px; }
-.wcard.text .e { font-size: 26px; }
+.wcard.text .e { font-size: clamp(17px, 5vw, 26px); overflow-wrap: anywhere; }
 .wcard.right { outline: 4px solid var(--good); }
 .wcard.wrong { outline: 4px solid var(--bad); }
 .pic { font-size: clamp(80px, 18vw, 120px); line-height: 1.1; text-align: center; }

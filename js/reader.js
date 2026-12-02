@@ -69,6 +69,7 @@ export function reader(app, start) {
     if (on) { scrub++; if (!was) pad(); }
     else if (was && !closed && history.state?.acting === padId) history.back();
     root.classList.toggle('acting', on);
+    ['#prev', '#next', '#ropts'].forEach(q => { $(q).inert = on; });  // 藏起来的按钮键盘也按不到
     slider.disabled = on;
   }
   function guard(go, what) {
@@ -90,13 +91,13 @@ export function reader(app, start) {
   });
   ro.observe(stage);
 
-  function spotHtml(s, [x, y, w, h]) {
+  function spotHtml(s, [x, y, w, h, z]) {
     const id = spotId(s);
     if (id.startsWith('go:')) return `<button class="spot link" data-k="${id}" aria-label="翻到这一单元" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></button>`;
     const info = lineInfo(id); if (!info) return '';
     const best = store.best('r:' + id);
     return `<button class="spot ${info.word ? 'word' : ''}" data-k="${id}" aria-label="${esc(info.en)}"
-      style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%">
+      style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%;z-index:${z}">
       <span class="mask">${icon('eyeOff')}</span>${best != null ? badgeHtml(best) : ''}</button>`;
   }
   const badgeHtml = best => starsOf(best) ? `<span class="badge ${levelOf(best)}">${'★'.repeat(starsOf(best))}</span>` : '';
@@ -160,11 +161,13 @@ export function reader(app, start) {
   }
 
   // 翻到第 to 页。keepRun：读着、演着自动翻，不打断
-  function turnTo(to, { keepRun = false, instant = false, v = 0 } = {}) {
+  // quiet：正拖着页码条，先不接着听
+  function turnTo(to, { keepRun = false, instant = false, quiet = false, v = 0 } = {}) {
+    if (acting && !keepRun) return Promise.resolve();  // 表演时只有表演自己能翻
     scrub++;  // 页码条还没换好的那次作废
     sheetSpot = null;  // 去新的页了：转屏时留在新页
     if (!keepRun) {
-      const go = playingAll || resume;  // 听着整页时自己翻页：翻过去接着听
+      const go = !quiet && (playingAll || resume || held);  // 听着整页时自己翻页：翻过去接着听
       stopAll(); hideSheet(); resume = go;
       if (go) { mode = 'play'; }
     }
@@ -624,7 +627,7 @@ export function reader(app, start) {
     await Promise.race([Promise.all(pages.map(p => pageUrl(p).catch(() => {}))), wait(600)]);
     if (my !== scrub || closed || spreadOf(to)[0] === n) return;
     const keep = slider.value, h = held;
-    turnTo(to, { instant: true });
+    turnTo(to, { instant: true, quiet: true });
     held = h; slider.value = keep;
   }
   slider.onchange = async () => {

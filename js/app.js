@@ -245,6 +245,7 @@ export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {
   let turn = 0;  // 换词就作废还没回来的打分（分数照记，只是不显示）
   function go(i) {
     if (starting || closed) return;
+    if (busy && !done && Math.max(0, Math.min(items.length - 1, i)) === idx) return playOrig(false);  // 正在打分的就是这个词：只再听一遍
     if (rec) drop();
     turn++; busy = false; $$('#mic')?.classList.remove('busy');
     const to = Math.max(0, Math.min(items.length - 1, i));
@@ -297,6 +298,7 @@ export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {
       const prev = store.best(scoreKey(it));
       store.record(scoreKey(it), res.score);
       if (closed) return;
+      if (done) { busy = false; finish(); return; }  // 已经到总结页：把这个分补上
       if (my !== turn) { dots(); return; }
       last = res;
       sound.ding(res.score >= 60);
@@ -305,7 +307,7 @@ export function drill(root, items, { prefix = 'r:', start = 0, onIndex = () => {
       result(res, '', prev != null && res.score > prev); dots();
       $$('#next').classList.toggle('main', res.score >= 60);
     } catch {
-      if (closed || my !== turn) return;
+      if (closed || done || my !== turn) return;
       settle(); label(idleLabel()); result(null, asrErrorMsg());
     }
   }
