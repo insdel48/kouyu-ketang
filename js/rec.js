@@ -14,7 +14,8 @@ export function audioCtx() {
 const whole = res => res.words.every(w => w.level === 'good');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let loaded;
-const worklet = c => loaded ??= c.audioWorklet.addModule(new URL('./rec-worklet.js', import.meta.url)).catch(e => { loaded = null; throw e; });
+const late = () => wait(8000).then(() => { throw new Error('noaudio'); });
+const worklet = c => loaded ??= Promise.race([c.audioWorklet.addModule(new URL('./rec-worklet.js', import.meta.url)), late()]).catch(e => { loaded = null; throw e; });
 
 // 同时要两次麦克风（等授权时又点了一句），合成一次申请
 // 回声消除和降噪会让安卓切到“打电话”的收音方式，压低孩子的声音、吞掉开头，所以关掉
@@ -95,14 +96,15 @@ export async function record({ text, onLevel }) {
     if (loudFor > 0.05) { if (first < 0) first = total; lastLoud = total; }
     onLevel?.(Math.min(1, rms / peak));
     // 停口多久了。声音轻得量不出来时，听识别模型的
-    const quiet = lastLoud >= 0 ? total - lastLoud : ans && !ans.res.silent ? ans.res.rest + total - ans.at : 0;
+    const quiet = lastLoud >= 0 ? total - lastLoud : ans && !ans.res.silent ? ans.res.rest : 0;
     if (asr.state.phase === 'ready') {
       // 停口一会儿就先认一遍；一直有声音（开着电视）或没听见声音（特别轻），隔一秒多也认一遍
-      if (!job && total > 0.5 && ((quiet >= 0.25 && !fresh(asked)) || total - asked >= 1.2)) peek();
+      if (!job && total > 0.5 && ((quiet >= 0.25 && !fresh(asked)) || (quiet >= hold && lastLoud >= 0 && asked - lastLoud < hold - 0.1) || total - asked >= 1.2)) peek();
       if (ans && !ans.res.silent) {
         const { res, at } = ans, complete = whole(res);
         // 那之后没再出声：整句读到了就停，没读完多等一会儿
-        if (fresh(at) && quiet >= (complete ? 0.25 : hold)) return stop();
+        // （没读完的，停够了再认一遍，确定不是在轻声往下读）
+        if (fresh(at) && quiet >= (complete ? 0.25 : hold) && (complete || res.rest >= hold - 0.4 && (lastLoud < 0 || at - lastLoud >= hold - 0.1))) return stop();
         // 那之后还有声音：整句早读完了可以停；没读完的，只有一直不断的噪音（开着电视）才停，孩子停一下又接着读的不停
         if (!fresh(at) && (complete ? res.rest >= 0.6 : res.rest >= hold + 0.3 && loudFor >= 1.5)) return stop();
       }
@@ -125,7 +127,7 @@ export async function record({ text, onLevel }) {
     let asking;  // 一段录音只算一次分
     done({
       samples, rate: c.sampleRate, res,
-      slip: byHand && total < 0.35 && first < 0,  // 刚点开就收回，不算没读
+      slip: byHand && total < 0.25 && first < 0,  // 刚点开就收回，不算没读
       silent: res ? res.silent : first < 0,
       score: () => asking ??= (async () => { if (res) return res; if (p) { await p; if (ans && ans !== was) return ans.res; } return hear(); })(),
     });

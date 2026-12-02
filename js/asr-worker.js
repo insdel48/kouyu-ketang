@@ -41,7 +41,9 @@ async function get([name, size, sha]) {
   return out;
 }
 async function build() {
-  const pieces = await (await fetch(new URL('../data/pieces.json', import.meta.url))).json();
+  const stuck = new AbortController(), t = setTimeout(() => stuck.abort(), 20000);
+  const pieces = await (await fetch(new URL('../data/pieces.json', import.meta.url), { signal: stuck.signal })).json();
+  clearTimeout(t);
   const m = {};
   for (const k in FILES) m[k] = await get(FILES[k]);
   const s = await makeScorer(ort, m, pieces).catch(async e => {

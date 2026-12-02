@@ -181,8 +181,9 @@ export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts
     }
     const lps = ws.map((_, i) => lpOf(i));
     const me = ws.length === 1 && rivals.includes(spellings(ws[0])[0]) && lps[0] < -1 ? await among(enc, spellings(ws[0])[0], rivals) : null;
-    const end = Math.max(last, a.at[a.at.length - 1] ?? 0);
     const r = grade(ws.map((w, i) => ({ ...w, lp: lps[i], also: spellings(w).slice(1), share: me && me.total - free > -GAP ? me.share : 0 })), heard, names, vocab);
+    // 没读完的句子，没读的词会被硬贴到结尾，所以只看听写听到哪
+    const end = r.words.every(w => w.level === 'good') ? Math.max(last, a.at[a.at.length - 1] ?? 0) : last < 0 ? enc.T - 1 : last;
     // rest：最后一个词之后又过了多久（秒）；silent：什么都没听到
     return { ...r, rest: Math.max(0, (enc.T - 1 - end) * FRAME - PAD), silent: !heard && r.words.every(w => w.level === 'bad') };
   }
@@ -225,6 +226,7 @@ export function grade(ws, heard, names = [], vocab = []) {
     const lo = Math.max(-1, ...at.slice(0, i)), hi = Math.min(hw.length, ...at.slice(i + 1).filter(j => j >= 0));
     return hw.filter((h, j) => j > lo && j < hi && !used.has(j) && !ks.flat().includes(h));
   };
+  const jumbled = ws.length > 1 && ks.every(k => k.some(x => hw.includes(x)));  // 每个词都听到了，可次序反了
   const out = ws.map(({ also, share = 0, ...w }, i) => {
     let p = sure(w.lp);
     if (at[i] >= 0) p = Math.max(p, 0.9);
@@ -235,7 +237,7 @@ export function grade(ws, heard, names = [], vocab = []) {
       if (w.lp > -6 && here.some(h => !known.has(h) && h[0] === ks[i][0][0] && sound(h) === sound(ks[i][0]))) p = Math.max(p, 0.55);
       // 清清楚楚听成了课本里另一个词（bag 读成 book、pink 读成 green），或者读反了意思（can 读成 can't）：不算读对
       if (lone && w.lp < -0.8 && share < 0.15 && here[0].length > 2 && known.has(here[0])) p = Math.min(p, 0.3);
-      if (hw.some((h, j) => !used.has(j) && ks[i].includes(h))) p = Math.min(p, 0.1);  // 词读了，可次序反了
+      if (jumbled) p = Math.min(p, 0.1);
     }
     return { ...w, share, p, hit: at[i] >= 0 };
   });

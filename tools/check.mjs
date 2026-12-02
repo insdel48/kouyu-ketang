@@ -100,6 +100,7 @@ want('OK 和 Okay 是同一个词', grade(W('OK!', [-4]), 'okay'), 90, 100);
 want('口音重但贴得上', grade(W('I like pink.', [-1, -1.5, -2]), 'a lie pin'), 85, 100);
 want('读成课本里另一个词', grade(W('bag', [-2]), 'book', [], ['bag', 'book']), 0, 59);
 want('词序读反', grade(W('Good morning.', [-6, -0.1]), 'morning good'), 0, 59);
+want('听漏了一个词、剩下的次序凑巧像', grade(W('Seven four four one.', [-0.5, -1, -1, -1]), 'start one four what'), 60, 100);
 want('意思读反', grade(W('I can fly.', [-0.1, -0.1, -0.1]), "i can't fly", [], ['can', 'cant', 'fly']), 0, 84);
 want('意思读反（分开说）', grade(W('I can fly.', [-0.1, -0.1, -0.1]), 'i can not fly'), 0, 84);
 want('意思读反（连着说）', grade(W('I can fly.', [-0.1, -0.1, -0.1]), 'i cannot fly'), 0, 84);
