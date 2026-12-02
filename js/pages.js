@@ -81,9 +81,19 @@ function getKey() {
 export function pageUrl(n) {
   if (!urls.has(n)) {
     urls.set(n, (async () => {
-      const res = await fetch(pageFile(n));
-      if (!res.ok) throw new Error('page ' + n);
-      const plain = await decrypt(await getKey(), await res.arrayBuffer());
+      const key = await getKey();
+      const load = async () => {
+        const res = await fetch(pageFile(n));
+        if (!res.ok) throw new Error('page ' + n);
+        const buf = await res.arrayBuffer();
+        return decrypt(key, buf).catch(() => null);
+      };
+      let plain = await load();
+      if (!plain) {  // 本机存的是用旧钥匙加密的、或存坏了：扔掉重新下
+        for (const c of await caches.keys()) await (await caches.open(c)).delete(pageFile(n));
+        plain = await load();
+        if (!plain) throw new Error('page ' + n);
+      }
       return URL.createObjectURL(new Blob([plain], { type: 'image/webp' }));
     })().catch(e => { urls.delete(n); throw e; }));
   }
