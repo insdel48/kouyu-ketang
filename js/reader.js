@@ -366,7 +366,7 @@ export function reader(app, start) {
       const res = await r.score();
       if (busy === my) busy = 0;
       if (res.silent) { if (takes[k] === r) delete takes[k]; if (my === run && !closed) openSheet(k, { state: 'idle', note: noVoiceMsg }); return; }
-      takes[k] ??= r;
+      if (my === run || !takes[k]) takes[k] = r;
       // 分数总是记下：等打分时点了别的句子，也不白读
       const before = store.best('r:' + k);
       if (blind()) store.record('c:' + k, res.score);

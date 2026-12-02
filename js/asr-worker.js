@@ -14,21 +14,27 @@ ort.env.wasm.wasmPaths = new URL('../vendor/', import.meta.url).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
 ort.env.logLevel = 'error';
 
-const got = {};
+const got = {}, CACHE = 'asr-v2';
 async function get([name, size, sha]) {
-  const cache = await caches.open('asr-v2'), hit = await cache.match(FROM + name);
+  const cache = await caches.open(CACHE), hit = await cache.match(FROM + name);
   if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length === size) return b; }
-  const res = await fetch(FROM + name);
+  // 卡住 20 秒没动静就断开，外面会自动再试
+  const stall = new AbortController();
+  let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => stall.abort(), 20000); };
+  alive();
+  const res = await fetch(FROM + name, { signal: stall.signal });
   if (!res.ok) throw new Error(`${name} ${res.status}`);
   const out = new Uint8Array(size), rd = res.body.getReader();
   let n = 0;
   for (;;) {
     const { done, value } = await rd.read();
     if (done) break;
+    alive();
     if (n + value.length > size) throw new Error(name + ' 大小不对');
     out.set(value, n); n += value.length; got[name] = n;
     postMessage({ type: 'progress', loaded: Object.values(got).reduce((a, b) => a + b, 0), total: TOTAL });
   }
+  clearTimeout(timer);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', out))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (n !== size || hash !== sha) throw new Error(name + ' 没下完整');
   await cache.put(FROM + name, new Response(out)).catch(() => {});  // 存不下也先用着
@@ -38,8 +44,9 @@ async function build() {
   const pieces = await (await fetch(new URL('../data/pieces.json', import.meta.url))).json();
   const m = {};
   for (const k in FILES) m[k] = await get(FILES[k]);
-  const s = await makeScorer(ort, m, pieces);
-  await s.score(new Float32Array(24000), 'hello');  // 先空跑一遍，孩子第一句不用等它热身
+  // 存的文件坏了：清掉，外面自动再试时重新下
+  const s = await makeScorer(ort, m, pieces).catch(async e => { await caches.delete(CACHE); throw e; });
+  await s.score(Float32Array.from({ length: 24000 }, (_, i) => i > 8000 && i < 16000 ? Math.random() - 0.5 : 0), 'hello');  // 先空跑一遍，孩子第一句不用等它热身
   return s;
 }
 let scorer;

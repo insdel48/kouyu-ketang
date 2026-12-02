@@ -1,8 +1,12 @@
 // 离线可用：页面和课本内容先走网络（有网就是最新版），读音、字体、打分模型下过一次就从本机读
-const SHELL = 'shell-v7', HEAVY = 'heavy-v2', MEDIA = 'media-v1', ASR = 'asr-v2';
+const SHELL = 'shell-v7', HEAVY = 'heavy-v1', MEDIA = 'media-v1', ASR = 'asr-v2';
+const VENDOR = ['/vendor/ort.wasm.min.mjs', '/vendor/ort-wasm-simd-threaded.mjs', '/vendor/ort-wasm-simd-threaded.wasm'];
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/words.js', 'js/data.js', 'js/store.js', 'js/sound.js', 'js/rec.js', 'js/rec-worklet.js', 'js/asr.js', 'js/asr-worker.js', 'js/scorer.js', 'js/fbank.js', 'js/reader.js', 'js/pages.js', 'js/motion.js', 'js/awake.js', 'js/book3d.js', 'js/sheet.js', 'data/book.json', 'data/pieces.json', 'manifest.webmanifest', 'fonts/andika-400.woff2', 'fonts/andika-700.woff2', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, HEAVY, MEDIA, ASR].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, HEAVY, MEDIA, ASR].includes(k)).map(k => caches.delete(k))))
+  // 换下来的旧识别库删掉；新的可能已经由上一版存在这里了，留着
+  .then(() => caches.open(HEAVY)).then(c => c.keys().then(ks => Promise.all(ks.filter(r => !VENDOR.some(v => r.url.endsWith(v))).map(r => c.delete(r)))))
+  .then(() => self.clients.claim())); });
 // 加上跨源隔离的响应头，打分才能多线程跑（GitHub Pages 自己不能设响应头）
 function coi(res) {
   if (!res || res.status === 0 || res.type === 'opaque') return res;

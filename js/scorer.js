@@ -17,7 +17,7 @@ export function words(text) {
 const ALSO = { colour: ['color'], mr: ['mister'], okay: ['o k'], er: ['uh', 'ah'], meow: ['miaow'], ha: ['hah'],
   one: ['won'], two: ['too', 'to'], to: ['two', 'too'], too: ['two', 'to'], four: ['for'], eight: ['ate'], red: ['read'], blue: ['blew'], new: ['knew'], hi: ['high'],
   here: ['hear'], "here's": ['here is'], "it's": ['it is'], "i'm": ['i am'], "what's": ['what is'], "don't": ['do not'], "can't": ['can not'], see: ['sea'], no: ['know'], plane: ['plain'], row: ['roe'], tail: ['tale'], be: ['bee'] };
-const spellings = w => [/-/.test(w.show) ? w.show.toLowerCase().replace(/-/g, ' ').replace(/[^a-z' ]/g, '') : w.key, ...(ALSO[w.key] || [])];
+export const spellings = w => [/-/.test(w.show) ? w.show.toLowerCase().replace(/-/g, ' ').replace(/[^a-z' ]/g, '') : w.key, ...(ALSO[w.key] || [])];
 
 // 录音声音大小差很远（离得远、说话轻）：先调到差不多响。没有起伏的（没人说话，只有底噪、嗡嗡声）返回 null
 export function level(a) {
@@ -30,17 +30,10 @@ export function level(a) {
   return a.map(x => Math.max(-1, Math.min(1, x * g)));
 }
 
-const GAP = 14;
-const FRAME = 0.04, V = 500, PAD = 0.2;  // 模型每 40 毫秒给一格；500 个词片；结尾补 0.2 秒空白，最后一个音才认得全
-// pieces：词片表 [[词片, 分], …]，编号就是顺序（data/pieces.json，从模型的 bpe.model 导出）
-export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts = {}) {
-  const piece = pieces.map(p => p[0]), id = new Map(piece.map((t, i) => [t, i]));
-  // 一个一个建：三个一起建，后两个会抢着占内存
-  const open = m => ort.InferenceSession.create(m, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', ...opts });
-  const E = await open(encoder), D = await open(decoder), J = await open(joiner);
-
-  // 一个词切成词片：总分最高的那种切法（和模型训练时一样）
-  function encode(word) {
+// 一个词切成词片：总分最高的那种切法（和模型训练时一样）。切不出来返回 []
+export function splitter(pieces) {
+  const id = new Map(pieces.map((p, i) => [p[0], i]));
+  return word => {
     const w = '▁' + word.toUpperCase(), best = [{ s: 0 }];
     for (let e = 1; e <= w.length; e++) for (let b = 0; b < e; b++) {
       const k = id.get(w.slice(b, e));
@@ -51,7 +44,19 @@ export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts
     const out = [];
     for (let e = w.length; e > 0 && best[e]; e = best[e].b) out.unshift(best[e].k);
     return out;
-  }
+  };
+}
+
+const GAP = 14;
+const FRAME = 0.04, V = 500, PAD = 0.2;  // 模型每 40 毫秒给一格；500 个词片；结尾补 0.2 秒空白，最后一个音才认得全
+// pieces：词片表 [[词片, 分], …]，编号就是顺序（data/pieces.json，从模型的 bpe.model 导出）
+export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts = {}) {
+  const piece = pieces.map(p => p[0]);
+  // 一个一个建：三个一起建，后两个会抢着占内存
+  const open = m => ort.InferenceSession.create(m, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', ...opts });
+  const E = await open(encoder), D = await open(decoder), J = await open(joiner);
+
+  const encode = splitter(pieces);
   const cache = new Map();
   async function decode(pairs) {
     const need = pairs.filter(p => !cache.has(p[0] * V + p[1]));
@@ -116,10 +121,12 @@ export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts
       }
       dp = nx;
     }
-    const at = new Array(U).fill(0);
+    const at = new Array(U);
     for (let t = T - 1, u = U; t >= 0 && u > 0; t--) if (back[t * W + u]) at[--u] = t;
+    // 录音太短、没走到的词片：没有读
     const lp = ids.map((_, k) => {
-      let b = -50; for (let t = Math.max(0, at[k] - 3); t <= Math.min(T - 1, at[k] + 3); t++) b = Math.max(b, go[t * W + k]);
+      let b = -50; if (at[k] == null || dp[U] < -1e8) return b;
+      for (let t = Math.max(0, at[k] - 3); t <= Math.min(T - 1, at[k] + 3); t++) b = Math.max(b, go[t * W + k]);
       return b;
     });
     return { total: dp[U], lp, at };
@@ -166,7 +173,7 @@ export async function makeScorer(ort, { encoder, decoder, joiner }, pieces, opts
       return { ...await align(enc, ids), own };
     };
     let a = await run();
-    const lpOf = i => { const x = a.lp.filter((_, k) => a.own[k] === i); return x.length ? (x.reduce((p, q) => p + q, 0) / x.length + Math.min(...x)) / 2 : 0; };
+    const lpOf = i => { const x = a.lp.filter((_, k) => a.own[k] === i); return x.length ? (x.reduce((p, q) => p + q, 0) / x.length + Math.min(...x)) / 2 : -50; };
     for (let i = 0; i < ws.length; i++) for (const s of lpOf(i) < -1 ? spellings(ws[i]).slice(1) : []) {
       const old = pick[i]; pick[i] = s;
       const b = await run();
@@ -191,38 +198,59 @@ function sound(w) {
 }
 // 把握（对数）变成 0~1：孩子读对的词多数在 -1 以上，没读或读成别的词多数在 -7 以下
 const sure = lp => Math.min(1, Math.max(0, (lp + 7) / 5.6));
+// 听写和原句按顺序对上：返回原句每个词对着听写里第几个词（没对上是 -1）。next(i, j) 给出对得上时用掉几个听写的词
+function inOrder(n, m, next) {
+  const best = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    const c = next(i, j);
+    best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], c && j + c <= m ? best[i + 1][j + c] + 1 : 0);
+  }
+  const at = new Array(n).fill(-1);
+  for (let i = 0, j = 0; i < n && j < m;) {
+    const c = next(i, j);
+    if (c && j + c <= m && best[i][j] === best[i + 1][j + c] + 1) { at[i++] = j; j += c; }
+    else if (best[i][j] === best[i + 1][j]) i++; else j++;
+  }
+  return at;
+}
 // 把“这句贴上去有多大把握”和“自由听写听到了什么”合起来，给每个词 0~1 的分，整句 0~100
 export function grade(ws, heard, names = [], vocab = []) {
-  const nameSet = new Set(names.map(n => n.toLowerCase()));
+  const nameSet = new Set(names.map(n => n.toLowerCase())), known = new Set(vocab), isName = w => nameSet.has(w.key);
   const hw = words(heard || '').map(w => w.key.replace(/'/g, ''));
-  const used = new Set(), known = new Set(vocab);
-  const out = ws.map(({ also = [], share = 0, ...w }) => {
-    const ks = [w.key, ...also].map(x => x.replace(/[' ]/g, ''));
-    let j = hw.findIndex((h, i) => !used.has(i) && ks.includes(h)), p = sure(w.lp);
-    // pencil-case 听成 pencil case 这类：相邻两个词拼起来也算
-    if (j < 0) { const t = hw.findIndex((h, i) => !used.has(i) && i + 1 < hw.length && !used.has(i + 1) && ks.includes(h + hw[i + 1])); if (t >= 0) { used.add(t + 1); j = t; } }
-    if (j >= 0) p = Math.max(p, 0.9);
-    // 听成读音相近的词：声音上也像，才算读得差不多
-    else if (w.lp > -6) { j = hw.findIndex((h, i) => !used.has(i) && !known.has(h) && h[0] === ks[0][0] && sound(h) === sound(ks[0])); if (j >= 0) p = Math.max(p, 0.55); }
-    if (j < 0 && share >= 0.05) p = Math.max(p, share >= 0.15 ? 0.6 : 0.4);
-    if (j >= 0) used.add(j);
-    return { ...w, share, p, at: j };
-  });
-  // 清清楚楚听成了课本里另一个词（bag 读成 book、pink 读成 green）：不算读对。前后的词对得上，才知道说的是这个位置
-  out.forEach((w, i) => {
-    if (w.at >= 0 || w.lp > -0.8 || w.share >= 0.15) return;
-    const lo = Math.max(-1, ...out.slice(0, i).map(x => x.at)), hi = Math.min(hw.length, ...out.slice(i + 1).map(x => x.at).filter(x => x >= 0));
-    if (hw.some((h, j) => j > lo && j < hi && !used.has(j) && h.length > 2 && known.has(h)) && (out.length === 1 || hi - lo === 2)) w.p = Math.min(w.p, 0.3);
+  const ks = ws.map(w => [w.key, ...(w.also || [])].map(x => x.replace(/[' ]/g, '')));
+  // pencil-case 听成 pencil case 这类：相邻两个词拼起来也算
+  const at = inOrder(ws.length, hw.length, (i, j) => ks[i].includes(hw[j]) ? 1 : ks[i].includes(hw[j] + hw[j + 1]) ? 2 : 0);
+  const used = new Set(at.filter(j => j >= 0));
+  // 这个词在听写里该在的位置：前后对上的词之间，还没对上的那些
+  const slot = i => {
+    const lo = Math.max(-1, ...at.slice(0, i)), hi = Math.min(hw.length, ...at.slice(i + 1).filter(j => j >= 0));
+    return hw.slice(lo + 1, Math.max(lo + 1, hi)).filter(h => !ks.flat().includes(h));
+  };
+  const out = ws.map(({ also, share = 0, ...w }, i) => {
+    let p = sure(w.lp);
+    if (at[i] >= 0) p = Math.max(p, 0.9);
+    else {
+      const here = slot(i), lone = here.length === 1;
+      if (share >= 0.05) p = Math.max(p, share >= 0.15 ? 0.6 : 0.4);
+      // 听成读音相近的词：声音上也像，才算读得差不多
+      if (w.lp > -6 && here.some(h => !known.has(h) && h[0] === ks[i][0][0] && sound(h) === sound(ks[i][0]))) p = Math.max(p, 0.55);
+      // 清清楚楚听成了课本里另一个词（bag 读成 book、pink 读成 green），或者读反了意思（can 读成 can't）：不算读对
+      if (lone && w.lp < -0.8 && share < 0.15 && here[0].length > 2 && known.has(here[0])) p = Math.min(p, 0.3);
+      if (here.some(h => h === ks[i][0] + 't' || h === ks[i][0] + 'nt')) p = Math.min(p, 0.1);
+    }
+    return { ...w, share, p, hit: at[i] >= 0 };
   });
   // 一个词也没听出来，或只听到一点点：多半没读，贴得上也是巧合
   if (!used.size && hw.length < out.length / 2) out.forEach(w => { if (hw.length || out.length > 1 || (w.lp < -1 && w.share < 0.15)) w.p *= 0.25; });
-  // 人名：英文模型听不准拼音名，别的词读出来了就认为名字也读了；可说了一大串别的就不是在读这句
-  const own = new Set(ws.map(w => w.key.replace(/'/g, ''))), nName = out.filter(w => nameSet.has(w.key)).length;
-  const heardNear = i => [out[i - 1], out[i + 1]].some(x => x && !nameSet.has(x.key) && x.p >= 0.5);
-  const extra = hw.filter((h, i) => !used.has(i) && !own.has(h)).length;
-  if (extra <= nName * 3) out.forEach((w, i) => { if (nameSet.has(w.key) && (heardNear(i) || (nameSet.has(out[i - 1]?.key) && out[i - 1].p >= 0.8))) w.p = Math.max(w.p, 0.8); });
+  // 人名：英文模型听不准拼音名，旁边的词读出来了、这个位置也确实出了声，就算读了。听成另一个人名的不算；说了一大串别的就不是在读这句
+  const extra = hw.filter((h, j) => !used.has(j) && !ks.flat().includes(h)).length;
+  if (extra <= out.filter(isName).length * 3) out.forEach((w, i) => {
+    if (!isName(w) || w.hit) return;
+    const here = slot(i), said = (here.length || w.lp > -6) && !here.some(h => nameSet.has(h));
+    if (said && [out[i - 1], out[i + 1]].some(x => x && (isName(x) ? x.p >= 0.8 : x.p >= 0.5))) w.p = Math.max(w.p, 0.8);
+  });
   const f = p => Math.min(1, Math.max(0, (p - 0.1) / 0.6));
   out.forEach(w => (w.level = w.p >= 0.5 ? 'good' : w.p >= 0.25 ? 'ok' : 'bad'));
   const score = Math.round(100 * out.reduce((a, w) => a + f(w.p), 0) / Math.max(1, out.length));
-  return { words: out.map(({ at, share, ...w }) => ({ ...w, hit: at >= 0 })), heard: (heard || '').toLowerCase(), score };
+  return { words: out.map(({ share, ...w }) => w), heard: (heard || '').toLowerCase(), score };
 }

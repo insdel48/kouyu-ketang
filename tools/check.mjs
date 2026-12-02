@@ -5,7 +5,7 @@
 // 4. 打分规则的几个固定例子
 import fs from 'fs';
 import { lineKey, wordKey, exKey, spotId, tapBoxes } from '../js/data.js';
-import { grade, words, level } from '../js/scorer.js';
+import { grade, words, level, splitter, spellings } from '../js/scorer.js';
 
 const errs = [];
 const bad = m => errs.push(m);
@@ -99,13 +99,23 @@ want('pencil-case 听成两个词', grade(W('Show me your pencil-case.', [-0.1, 
 want('OK 和 Okay 是同一个词', grade(W('OK!', [-4]), 'okay'), 90, 100);
 want('口音重但贴得上', grade(W('I like pink.', [-1, -1.5, -2]), 'a lie pin'), 85, 100);
 want('读成课本里另一个词', grade(W('bag', [-2]), 'book', [], ['bag', 'book']), 0, 59);
+want('词序读反', grade(W('Good morning.', [-6, -0.1]), 'morning good'), 0, 84);
+want('意思读反', grade(W('I can fly.', [-0.1, -0.1, -0.1]), "i can't fly", [], ['can', 'cant', 'fly']), 0, 84);
+want('人名没读', grade(W('Here, Mr Leo.', [-0.1, -0.1, -12]), 'here mr', ['Leo']), 0, 84);
+want('读成另一个人名', grade(W("I'm Koto.", [-0.1, -7]), "i'm ben", ['Koto', 'Ben']), 0, 84);
 want('句子里换了一个词', grade(W('I like pink.', [-0.1, -0.1, -2]), 'i like green', [], ['pink', 'green']), 0, 84);
 // 说话再轻也要送去认，没人说话的底噪不认（Andy 报过：轻一点就说“没听清”）
 const tone = f => Float32Array.from({ length: 32000 }, (_, i) => f(i / 16000) * Math.sin(i * 0.3));
 if (!level(tone(s => s > 0.5 && s < 1 ? 0.001 : 0.00005))) bad('很轻的说话声被当成没人说话（js/scorer.js 的 level）');
 if (level(tone(() => 0.05)) || level(new Float32Array(32000))) bad('嗡嗡声、静音应当成没人说话（js/scorer.js 的 level）');
+// 全书每个词都切得出词片，否则没法打分
+const cut = splitter(JSON.parse(fs.readFileSync('data/pieces.json', 'utf8')));
+const allEn = [...book.units, { lessons: book.extra }].flatMap(u => [...u.lessons.flatMap(l => l.lines.map(x => x.en)), ...(u.words || []).map(w => w.en)]);
+for (const w of allEn.flatMap(words)) for (const x of spellings(w).flatMap(y => y.split(' '))) if (!cut(x).length) bad(`“${w.show}”切不出词片，没法打分（js/scorer.js 的 words/spellings）`);
+// 识别库换了文件，后台脚本的名单要跟着换
+for (const f of fs.readdirSync('vendor')) if (!sw.includes(`'/vendor/${f}'`)) bad(`vendor/${f} 没写进 sw.js 的 VENDOR，升级时会被清掉`);
 // 打分模型单独存着，后台脚本更新时不能把它清掉，不然每次发布都要重下 75MB
-const keep = fs.readFileSync('js/asr-worker.js', 'utf8').match(/caches\.open\('([^']+)'\)/)?.[1];
+const keep = fs.readFileSync('js/asr-worker.js', 'utf8').match(/CACHE = '([^']+)'/)?.[1];
 if (!keep || !new RegExp(`ASR = '${keep}'`).test(sw) || !/\[SHELL, HEAVY, MEDIA, ASR\]/.test(sw)) bad(`打分模型的缓存名 ${keep} 没写进 sw.js 的保留名单`);
 
 // 样式：同一个类名只许有一处基础规则；两个各有自己样式的类不许叠在一个元素上（曾经书页的 .stage 把单词游戏挤乱、.turn 箭头样式串到气泡上）

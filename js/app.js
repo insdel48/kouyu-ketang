@@ -78,6 +78,7 @@ const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform 
 export function micErrorMsg(e) {
   if (e?.name === 'AbortError') return '';  // 等授权时切走了，不用说
   if (e?.message === 'nomic') return inWeChat ? '微信里录不了音：点右上角“···”，选“在浏览器打开”' : '这个浏览器录不了音，请爸爸妈妈换 Chrome 或 Safari 打开';
+  if (e?.message === 'noaudio') return '麦克风没有声音进来，再点一次试试';
   if (e?.name === 'NotFoundError') return '没找到麦克风，看看耳机有没有插好';
   if (e?.name === 'NotReadableError') return '麦克风正被别的软件用着，关掉它再试';
   return iOS ? `麦克风没打开：请爸爸妈妈在“设置”里允许 ${/CriOS/i.test(navigator.userAgent) ? 'Chrome' : 'Safari'} 用麦克风`

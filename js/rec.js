@@ -11,6 +11,7 @@ export function audioCtx() {
   if (ctx.state !== 'running') ctx.resume();
   return ctx;
 }
+const whole = res => res.words.every(w => w.level === 'good');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let loaded;
 const worklet = c => loaded ??= c.audioWorklet.addModule(new URL('./rec-worklet.js', import.meta.url)).catch(e => { loaded = null; throw e; });
@@ -62,14 +63,19 @@ export async function record({ text, onLevel }) {
   const from = src, node = new AudioWorkletNode(c, 'rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
   const chunks = [];
   // 一句最多录多久：按词数给，短句也留够想一想的时间；没读完时停多久算不读了：句子越长越要换气
-  const maxSec = Math.max(6, 4 + n * 0.9), hold = n <= 1 ? 0.8 : n <= 3 ? 1.1 : 1.5;
-  let total = 0, floor = 0.003, peak = 0.02, loudFor = 0, first = -1, lastLoud = -1, over = false, done;
+  const maxSec = Math.max(6, 4 + n * 0.9), hold = n <= 1 ? 0.9 : n <= 3 ? 1.4 : 1.8;
+  let total = 0, floor = 0.003, peak = 0.02, loudFor = 0, first = -1, lastLoud = -1, over = false, done, begun;
   let ans = null, job = null, asked = 0;  // ans：最近一次边录边认的结果；at 是它听到第几秒
-  const finished = new Promise(r => (done = r));
+  const finished = new Promise(r => (done = r)), started = new Promise(r => (begun = r));
   const all = () => { const a = new Float32Array(chunks.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of chunks) { a.set(x, o); o += x.length; } return a; };
   const fresh = at => lastLoud <= at - 0.1;  // 那之后没再出声
-  // 开口前的空白不送去认，留一秒余量
-  const hear = async () => asr.score(await to16k(all().subarray(Math.max(0, Math.round((first - 1) * c.sampleRate))), c.sampleRate), text);
+  // 开口前的空白不送去认，留一秒余量；之前那截已经认出过词的，就一直带着
+  let keep = Infinity;
+  const hear = async () => {
+    const from = Math.min(keep, Math.max(0, first - 1)), res = await asr.score(await to16k(all().subarray(Math.round(from * c.sampleRate)), c.sampleRate), text);
+    if (!res.silent) keep = from;
+    return res;
+  };
   function peek() {
     const at = asked = total;
     const p = job = hear().then(res => { if (job === p) ans = { res, at }; }, () => {}).finally(() => { if (job === p) job = null; });
@@ -77,6 +83,7 @@ export async function record({ text, onLevel }) {
   }
   node.port.onmessage = ({ data: d }) => {
     if (over) return;
+    begun(true);
     chunks.push(d);
     let s = 0; for (const x of d) s += x * x;
     const rms = Math.sqrt(s / d.length), dt = d.length / c.sampleRate;
@@ -92,24 +99,34 @@ export async function record({ text, onLevel }) {
       // 停口一会儿就先认一遍；一直有声音（开着电视）或没听见声音（特别轻），隔一秒多也认一遍
       if (!job && total > 0.5 && ((quiet >= 0.25 && !fresh(asked)) || total - asked >= 1.2)) peek();
       if (ans && !ans.res.silent) {
-        const { res, at } = ans, still = fresh(at), rest = res.rest + (still ? total - at : 0);
-        const complete = res.words.every(w => w.level === 'good');
-        if (still && quiet >= (complete ? 0.25 : hold) || res.rest >= (complete ? 0.6 : hold + 0.3) || still && rest >= hold + 0.3 && quiet >= 0.25) return stop();
+        const { res, at } = ans, complete = whole(res);
+        // 那之后没再出声：整句读到了就停，没读完多等一会儿
+        if (fresh(at) && quiet >= (complete ? 0.25 : hold)) return stop();
+        // 那之后还有声音：整句早读完了可以停；没读完的，只有一直不断的噪音（开着电视）才停，孩子停一下又接着读的不停
+        if (!fresh(at) && (complete ? res.rest >= 0.6 : res.rest >= hold + 0.3 && loudFor >= 1.5)) return stop();
       }
     } else if (quiet > 1.2) return stop();  // 打分包还没好：停一下就算读完
     if (total > maxSec) stop();
   };
+  const free = () => { clearTimeout(limit); node.port.onmessage = null; node.disconnect(); try { from.disconnect(node); } catch {} };
+  const limit = setTimeout(() => stop(), (maxSec + 2) * 1000);  // 声音断了也会停
   from.connect(node); node.connect(c.destination);
+  // 真有声音进来了才算开始录；等不到就放开这支麦克风，下次重新要
+  if (!await Promise.race([started, wait(2000)])) {
+    over = true; free();
+    if (src === from) { stream?.getTracks().forEach(t => t.stop()); stream = src = null; }
+    throw new Error('noaudio');
+  }
   function stop(byHand = false) {
     if (over) return; over = true;
-    node.port.onmessage = null; node.disconnect(); try { from.disconnect(node); } catch {}
-    const samples = all(), was = ans, at = was && (fresh(was.at) || was.res.rest >= 0.6 && !byHand);
-    const res = at ? was.res : null, p = job && fresh(job.at) ? job : null;
+    free();
+    const samples = all(), was = ans, res = was && (fresh(was.at) || whole(was.res)) ? was.res : null, p = job && fresh(job.at) ? job : null;
+    let asking;  // 一段录音只算一次分
     done({
       samples, rate: c.sampleRate, res,
-      slip: byHand && total < 0.6 && first < 0,  // 刚点开就收回，不算没读
+      slip: byHand && total < 0.35 && first < 0,  // 刚点开就收回，不算没读
       silent: res ? res.silent : first < 0,
-      async score() { if (res) return res; if (p) { await p; if (ans && ans !== was) return ans.res; } return hear(); },
+      score: () => asking ??= (async () => { if (res) return res; if (p) { await p; if (ans && ans !== was) return ans.res; } return hear(); })(),
     });
   }
   return { stop: () => stop(true), finished };
