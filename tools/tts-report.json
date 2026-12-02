@@ -99,7 +99,7 @@
 "ok": false,
 "score": 0.67,
 "heard": "Okay.",
-"dur": 0.93,
+"dur": 0.86,
 "text": "OK!",
 "voice": "teacher"
 },
@@ -128,10 +128,10 @@
 "voice": "bigboy"
 },
 "u1-play-2": {
-"ok": false,
-"score": 0.75,
-"heard": "Zhao Yongshan.",
-"dur": 1.15,
+"ok": true,
+"score": 0.92,
+"heard": "Zhao Yongxian.",
+"dur": 1.28,
 "text": "Zhou Yongxian.",
 "voice": "teacher"
 },
@@ -563,17 +563,17 @@
 "ok": true,
 "score": 1.0,
 "heard": "How many dogs do you have?",
-"dur": 1.69,
+"dur": 1.4,
 "text": "How many dogs do you have?",
-"voice": "girl"
+"voice": "man"
 },
 "u3-play-1": {
 "ok": true,
 "score": 1.0,
 "heard": "I have three dogs.",
-"dur": 1.46,
+"dur": 1.69,
 "text": "I have three dogs.",
-"voice": "boy2"
+"voice": "girl"
 },
 "u3-try-0": {
 "ok": true,
@@ -1290,25 +1290,25 @@
 "u5-sing-1": {
 "ok": true,
 "score": 1.0,
-"heard": "Yes, I do.",
-"dur": 1.12,
-"text": "Yes, I do.",
+"heard": "Little plane, little plane.",
+"dur": 2.02,
+"text": "Little plane, little plane?",
 "voice": "teacher"
 },
 "u5-sing-2": {
 "ok": true,
 "score": 1.0,
-"heard": "Do you have a little car?",
-"dur": 1.33,
-"text": "Do you have a little car?",
+"heard": "Yes, I do.",
+"dur": 1.11,
+"text": "Yes, I do.",
 "voice": "teacher"
 },
 "u5-sing-3": {
 "ok": true,
 "score": 1.0,
-"heard": "No, I don't.",
-"dur": 1.16,
-"text": "No, I don't.",
+"heard": "Do you have a little car?",
+"dur": 1.29,
+"text": "Do you have a little car?",
 "voice": "teacher"
 },
 "u5-chant-0": {
@@ -1520,10 +1520,10 @@
 "voice": "boy2"
 },
 "u5-story-8": {
-"ok": false,
-"score": 0.4,
-"heard": "Meh.",
-"dur": 0.79,
+"ok": true,
+"score": 1.0,
+"heard": "Er.",
+"dur": 0.68,
 "text": "Er...",
 "voice": "boy"
 },
@@ -2134,5 +2134,741 @@
 "dur": 1.36,
 "text": "I like purple.",
 "voice": "girl"
+},
+"u1-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "What's your name?",
+"dur": 1.03,
+"text": "What's your name?",
+"voice": "boy"
+},
+"u1-box-1": {
+"ok": true,
+"score": 1.0,
+"heard": "My name is Zhang Xiaoling.",
+"dur": 1.91,
+"text": "My name is Zhang Xiaoling.",
+"voice": "girl"
+},
+"u1-box-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Good morning.",
+"dur": 0.86,
+"text": "Good morning.",
+"voice": "boy2"
+},
+"u2-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a book.",
+"dur": 0.99,
+"text": "I have a book.",
+"voice": "teacher"
+},
+"w-tooth": {
+"ok": true,
+"score": 1.0,
+"heard": "Tooth.",
+"dur": 0.57,
+"text": "tooth",
+"voice": "teacher"
+},
+"x-tooth": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a new tooth.",
+"dur": 1.33,
+"text": "I have a new tooth!",
+"voice": "teacher"
+},
+"u3-play-2": {
+"ok": true,
+"score": 1.0,
+"heard": "How many dogs?",
+"dur": 0.97,
+"text": "How many dogs?",
+"voice": "teacher"
+},
+"u3-play-3": {
+"ok": true,
+"score": 1.0,
+"heard": "How many teddy bears?",
+"dur": 1.27,
+"text": "How many teddy bears?",
+"voice": "teacher"
+},
+"u3-play-4": {
+"ok": true,
+"score": 1.0,
+"heard": "How many cats?",
+"dur": 1.02,
+"text": "How many cats?",
+"voice": "teacher"
+},
+"u3-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I have four pencils.",
+"dur": 1.34,
+"text": "I have four pencils.",
+"voice": "teacher"
+},
+"u4-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I like blue.",
+"dur": 1.1,
+"text": "I like blue.",
+"voice": "teacher"
+},
+"u5-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a scooter?",
+"dur": 1.23,
+"text": "Do you have a scooter?",
+"voice": "girl"
+},
+"u5-box-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Yes, I do. No, I don't.",
+"dur": 2.5,
+"text": "Yes, I do. / No, I don't.",
+"voice": "boy2"
+},
+"w-cap": {
+"ok": true,
+"score": 1.0,
+"heard": "Cap.",
+"dur": 0.61,
+"text": "cap",
+"voice": "teacher"
+},
+"x-cap": {
+"ok": true,
+"score": 0.89,
+"heard": "I have a cat.",
+"dur": 0.83,
+"text": "I have a cap.",
+"voice": "teacher"
+},
+"w-watch": {
+"ok": true,
+"score": 1.0,
+"heard": "Watch.",
+"dur": 0.66,
+"text": "watch",
+"voice": "teacher"
+},
+"x-watch": {
+"ok": true,
+"score": 1.0,
+"heard": "I have a watch.",
+"dur": 1.23,
+"text": "I have a watch.",
+"voice": "teacher"
+},
+"u6-box-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Andy is a monkey.",
+"dur": 1.23,
+"text": "Andy is a monkey.",
+"voice": "teacher"
+},
+"u6-box-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm a bird. I can fly.",
+"dur": 2.04,
+"text": "I'm a bird. I can fly.",
+"voice": "teacher"
+},
+"intro-0": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Andy.",
+"dur": 1.04,
+"text": "I'm Andy.",
+"voice": "boy"
+},
+"intro-1": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Koto.",
+"dur": 1.12,
+"text": "I'm Koto.",
+"voice": "boy2"
+},
+"intro-2": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Mr. Leo.",
+"dur": 1.13,
+"text": "I'm Mr Leo.",
+"voice": "man"
+},
+"intro-3": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Amy.",
+"dur": 1.11,
+"text": "I'm Amy.",
+"voice": "girl"
+},
+"intro-4": {
+"ok": true,
+"score": 1.0,
+"heard": "I'm Bobby.",
+"dur": 0.95,
+"text": "I'm Bobby.",
+"voice": "bigboy"
+},
+"titles-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit One. Hello, I'm Andy.",
+"dur": 2.89,
+"text": "Unit 1. Hello, I'm Andy.",
+"voice": "teacher"
+},
+"titles-1": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit two. I have a new bag.",
+"dur": 2.21,
+"text": "Unit 2. I have a new bag.",
+"voice": "teacher"
+},
+"titles-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit three. Count from one to ten.",
+"dur": 2.43,
+"text": "Unit 3. Count from one to ten.",
+"voice": "teacher"
+},
+"titles-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit four. I like green.",
+"dur": 2.09,
+"text": "Unit 4. I like green.",
+"voice": "teacher"
+},
+"titles-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit five. Here's my scooter.",
+"dur": 2.62,
+"text": "Unit 5. Here's my scooter.",
+"voice": "teacher"
+},
+"titles-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Unit six. I can jump.",
+"dur": 2.08,
+"text": "Unit 6. I can jump.",
+"voice": "teacher"
+},
+"names-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Adam.",
+"dur": 0.59,
+"text": "Adam.",
+"voice": "teacher"
+},
+"names-1": {
+"ok": false,
+"score": 0.67,
+"heard": "Alan.",
+"dur": 0.72,
+"text": "Allen.",
+"voice": "teacher"
+},
+"names-2": {
+"ok": true,
+"score": 1.0,
+"heard": "Ben.",
+"dur": 0.55,
+"text": "Ben.",
+"voice": "teacher"
+},
+"names-3": {
+"ok": true,
+"score": 1.0,
+"heard": "Billy.",
+"dur": 0.6,
+"text": "Billy.",
+"voice": "teacher"
+},
+"names-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Brandon.",
+"dur": 0.69,
+"text": "Brandon.",
+"voice": "teacher"
+},
+"names-5": {
+"ok": true,
+"score": 1.0,
+"heard": "Brian.",
+"dur": 0.77,
+"text": "Brian.",
+"voice": "teacher"
+},
+"names-6": {
+"ok": true,
+"score": 1.0,
+"heard": "Calvin.",
+"dur": 0.71,
+"text": "Calvin.",
+"voice": "teacher"
+},
+"names-7": {
+"ok": true,
+"score": 1.0,
+"heard": "Carl.",
+"dur": 0.73,
+"text": "Carl.",
+"voice": "teacher"
+},
+"names-8": {
+"ok": true,
+"score": 1.0,
+"heard": "Chad.",
+"dur": 0.61,
+"text": "Chad.",
+"voice": "teacher"
+},
+"names-9": {
+"ok": true,
+"score": 1.0,
+"heard": "Chase.",
+"dur": 0.53,
+"text": "Chase.",
+"voice": "teacher"
+},
+"names-10": {
+"ok": true,
+"score": 1.0,
+"heard": "Danny.",
+"dur": 0.59,
+"text": "Danny.",
+"voice": "teacher"
+},
+"names-11": {
+"ok": true,
+"score": 1.0,
+"heard": "David.",
+"dur": 0.7,
+"text": "David.",
+"voice": "teacher"
+},
+"names-12": {
+"ok": true,
+"score": 1.0,
+"heard": "Derek.",
+"dur": 0.7,
+"text": "Derek.",
+"voice": "teacher"
+},
+"names-13": {
+"ok": true,
+"score": 1.0,
+"heard": "Dylan.",
+"dur": 0.66,
+"text": "Dylan.",
+"voice": "teacher"
+},
+"names-14": {
+"ok": true,
+"score": 0.86,
+"heard": "Gil.",
+"dur": 0.66,
+"text": "Gill.",
+"voice": "teacher"
+},
+"names-15": {
+"ok": true,
+"score": 1.0,
+"heard": "Harry.",
+"dur": 0.7,
+"text": "Harry.",
+"voice": "teacher"
+},
+"names-16": {
+"ok": true,
+"score": 1.0,
+"heard": "Hugo.",
+"dur": 0.75,
+"text": "Hugo.",
+"voice": "teacher"
+},
+"names-17": {
+"ok": true,
+"score": 1.0,
+"heard": "Ian.",
+"dur": 0.67,
+"text": "Ian.",
+"voice": "teacher"
+},
+"names-18": {
+"ok": true,
+"score": 1.0,
+"heard": "Jack.",
+"dur": 0.64,
+"text": "Jack.",
+"voice": "teacher"
+},
+"names-19": {
+"ok": true,
+"score": 1.0,
+"heard": "Joe.",
+"dur": 0.6,
+"text": "Joe.",
+"voice": "teacher"
+},
+"names-20": {
+"ok": true,
+"score": 1.0,
+"heard": "Justin.",
+"dur": 0.79,
+"text": "Justin.",
+"voice": "teacher"
+},
+"names-21": {
+"ok": true,
+"score": 1.0,
+"heard": "Max.",
+"dur": 0.68,
+"text": "Max.",
+"voice": "teacher"
+},
+"names-22": {
+"ok": true,
+"score": 1.0,
+"heard": "Michael.",
+"dur": 0.66,
+"text": "Michael.",
+"voice": "teacher"
+},
+"names-23": {
+"ok": true,
+"score": 1.0,
+"heard": "Oscar.",
+"dur": 0.74,
+"text": "Oscar.",
+"voice": "teacher"
+},
+"names-24": {
+"ok": true,
+"score": 1.0,
+"heard": "Peter.",
+"dur": 0.72,
+"text": "Peter.",
+"voice": "teacher"
+},
+"names-25": {
+"ok": true,
+"score": 1.0,
+"heard": "Rick.",
+"dur": 0.56,
+"text": "Rick.",
+"voice": "teacher"
+},
+"names-26": {
+"ok": true,
+"score": 1.0,
+"heard": "Steven.",
+"dur": 0.75,
+"text": "Steven.",
+"voice": "teacher"
+},
+"names-27": {
+"ok": true,
+"score": 1.0,
+"heard": "Alyssa.",
+"dur": 0.71,
+"text": "Alyssa.",
+"voice": "teacher"
+},
+"names-28": {
+"ok": true,
+"score": 1.0,
+"heard": "Alice.",
+"dur": 0.74,
+"text": "Alice.",
+"voice": "teacher"
+},
+"names-29": {
+"ok": true,
+"score": 1.0,
+"heard": "Amanda.",
+"dur": 0.83,
+"text": "Amanda.",
+"voice": "teacher"
+},
+"names-30": {
+"ok": true,
+"score": 1.0,
+"heard": "Angela.",
+"dur": 0.74,
+"text": "Angela.",
+"voice": "teacher"
+},
+"names-31": {
+"ok": true,
+"score": 1.0,
+"heard": "Donna.",
+"dur": 0.63,
+"text": "Donna.",
+"voice": "teacher"
+},
+"names-32": {
+"ok": true,
+"score": 1.0,
+"heard": "Gina.",
+"dur": 0.61,
+"text": "Gina.",
+"voice": "teacher"
+},
+"names-33": {
+"ok": true,
+"score": 0.91,
+"heard": "Hannah.",
+"dur": 0.69,
+"text": "Hanna.",
+"voice": "teacher"
+},
+"names-34": {
+"ok": true,
+"score": 1.0,
+"heard": "Jasmine.",
+"dur": 0.79,
+"text": "Jasmine.",
+"voice": "teacher"
+},
+"names-35": {
+"ok": true,
+"score": 1.0,
+"heard": "Jessica.",
+"dur": 0.82,
+"text": "Jessica.",
+"voice": "teacher"
+},
+"names-36": {
+"ok": true,
+"score": 1.0,
+"heard": "Joy.",
+"dur": 0.62,
+"text": "Joy.",
+"voice": "teacher"
+},
+"names-37": {
+"ok": true,
+"score": 1.0,
+"heard": "Julia.",
+"dur": 0.71,
+"text": "Julia.",
+"voice": "teacher"
+},
+"names-38": {
+"ok": true,
+"score": 1.0,
+"heard": "Kate.",
+"dur": 0.66,
+"text": "Kate.",
+"voice": "teacher"
+},
+"names-39": {
+"ok": true,
+"score": 1.0,
+"heard": "Kelly.",
+"dur": 0.67,
+"text": "Kelly.",
+"voice": "teacher"
+},
+"names-40": {
+"ok": true,
+"score": 1.0,
+"heard": "Laura.",
+"dur": 0.79,
+"text": "Laura.",
+"voice": "teacher"
+},
+"names-41": {
+"ok": true,
+"score": 1.0,
+"heard": "Lily.",
+"dur": 0.75,
+"text": "Lily.",
+"voice": "teacher"
+},
+"names-42": {
+"ok": true,
+"score": 1.0,
+"heard": "Linda.",
+"dur": 0.72,
+"text": "Linda.",
+"voice": "teacher"
+},
+"names-43": {
+"ok": true,
+"score": 1.0,
+"heard": "Lucia.",
+"dur": 0.87,
+"text": "Lucia.",
+"voice": "teacher"
+},
+"names-44": {
+"ok": true,
+"score": 1.0,
+"heard": "Monica.",
+"dur": 0.87,
+"text": "Monica.",
+"voice": "teacher"
+},
+"names-45": {
+"ok": true,
+"score": 1.0,
+"heard": "Natalie.",
+"dur": 0.92,
+"text": "Natalie.",
+"voice": "teacher"
+},
+"names-46": {
+"ok": true,
+"score": 1.0,
+"heard": "Rose.",
+"dur": 0.64,
+"text": "Rose.",
+"voice": "teacher"
+},
+"names-47": {
+"ok": true,
+"score": 1.0,
+"heard": "Sally.",
+"dur": 0.87,
+"text": "Sally.",
+"voice": "teacher"
+},
+"names-48": {
+"ok": true,
+"score": 1.0,
+"heard": "Sarah.",
+"dur": 0.69,
+"text": "Sarah.",
+"voice": "teacher"
+},
+"names-49": {
+"ok": true,
+"score": 1.0,
+"heard": "Shelly.",
+"dur": 0.73,
+"text": "Shelly.",
+"voice": "teacher"
+},
+"names-50": {
+"ok": true,
+"score": 1.0,
+"heard": "Sunny.",
+"dur": 0.76,
+"text": "Sunny.",
+"voice": "teacher"
+},
+"names-51": {
+"ok": true,
+"score": 1.0,
+"heard": "Tina.",
+"dur": 0.69,
+"text": "Tina.",
+"voice": "teacher"
+},
+"names-52": {
+"ok": true,
+"score": 1.0,
+"heard": "Vanessa.",
+"dur": 0.79,
+"text": "Vanessa.",
+"voice": "teacher"
+},
+"names-53": {
+"ok": true,
+"score": 1.0,
+"heard": "Wilma.",
+"dur": 0.84,
+"text": "Wilma.",
+"voice": "teacher"
+},
+"u3-sing-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Meow.",
+"dur": 1.01,
+"text": "Meow!",
+"voice": "teacher"
+},
+"u3-play-5": {
+"ok": true,
+"score": 1.0,
+"heard": "How many dolls?",
+"dur": 1.09,
+"text": "How many dolls?",
+"voice": "teacher"
+},
+"u3-make-0": {
+"ok": true,
+"score": 1.0,
+"heard": "It's five.",
+"dur": 0.95,
+"text": "It's five.",
+"voice": "girl"
+},
+"u5-sing-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Little car, little car.",
+"dur": 1.9,
+"text": "Little car, little car?",
+"voice": "teacher"
+},
+"u5-sing-5": {
+"ok": true,
+"score": 1.0,
+"heard": "No, I don't.",
+"dur": 1.15,
+"text": "No, I don't.",
+"voice": "teacher"
+},
+"u6-make-0": {
+"ok": true,
+"score": 1.0,
+"heard": "Look, I can draw Andy.",
+"dur": 2.06,
+"text": "Look! I can draw Andy.",
+"voice": "boy"
+},
+"r2-game-4": {
+"ok": true,
+"score": 1.0,
+"heard": "Do you have a watch?",
+"dur": 1.4,
+"text": "Do you have a watch?",
+"voice": "girl"
+},
+"r2-game-5": {
+"ok": true,
+"score": 1.0,
+"heard": "No, I don't.",
+"dur": 1.33,
+"text": "No, I don't.",
+"voice": "boy2"
 }
 }

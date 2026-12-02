@@ -9,7 +9,7 @@ def audio_items(book):
     items = {}
     def add(key, text, who):  # key -> (英文, 声音名)
         items[key] = (text, (cast.get(who) or cast['Teacher'])['voice'])
-    for u in book['units']:
+    for u in book['units'] + [{'lessons': book.get('extra', [])}]:
         for les in u['lessons']:
             for i, ln in enumerate(les['lines']):
                 add(f"{les['id']}-{i}", ln['en'], ln.get('who') or 'Teacher')

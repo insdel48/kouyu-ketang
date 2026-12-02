@@ -18,7 +18,7 @@ for (const [k, c] of Object.entries(book.cast)) {
   if (!fs.existsSync(`tools/voices/${c.voice}.wav`)) bad(`缺参考声音 tools/voices/${c.voice}.wav（运行 tools/make-voices.py）`);
 }
 const ids = new Set();
-for (const u of book.units) {
+for (const u of [...book.units, { id: 'extra', no: '-', title: '-', cn: '-', lessons: book.extra }]) {
   for (const f of ['id', 'no', 'title', 'cn']) if (!u[f]) bad(`单元 ${u.id} 缺 ${f}`);
   if (ids.has(u.id)) bad(`单元 id 重复：${u.id}`); ids.add(u.id);
   if (!u.lessons?.length) bad(`${u.id} 没有课文`);
@@ -43,6 +43,28 @@ for (const u of book.units) {
     }
   }
 }
+// 书页：57 页齐全；每处可点区域指向存在的句子/单词（几句连读用 +），框在页面内；目录跳转页码有效；
+// 单元课文里的句子都能在书上点到（扫描本上没有的写进 NOT_ON_PAGE 并说明）
+const NOT_ON_PAGE = new Set(['u3-story-6']);  // 2026 版故事多了一句 “My pencil!”，扫描本上没有这个气泡，只在表演里播放
+if (book.pages?.length !== 57) bad(`书页应为 57 页，实际 ${book.pages?.length}`);
+const onPage = new Set();
+for (const p of book.pages || []) for (const s of p.spots) {
+  const ids = Array.isArray(s.k) ? s.k : [s.k];
+  const [x, y, w, h] = s.b;
+  if (!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1.001 && y + h <= 1.001)) bad(`第 ${p.n} 页 ${ids.join('+')} 的框超出页面：${s.b}`);
+  for (const k of ids) {
+    if (k.startsWith('go:')) { const t = +k.slice(3); if (!(t >= 1 && t <= 57)) bad(`第 ${p.n} 页目录跳转页码不对：${k}`); continue; }
+    if (!keys.has(k)) bad(`第 ${p.n} 页可点区域 ${k} 找不到对应的句子或单词`);
+    onPage.add(k);
+  }
+}
+for (const u of book.units) for (const les of u.lessons) les.lines.forEach((_, i) => {
+  const k = lineKey(les, i);
+  if (!onPage.has(k) && !NOT_ON_PAGE.has(k)) bad(`${k}（${les.lines[i].en}）在书页上点不到：检查 tools/spots-fix.json`);
+});
+for (const n of Array.from({ length: 57 }, (_, i) => i + 1)) if (!fs.existsSync(`book/${String(n).padStart(2, '0')}.bin`)) bad(`缺加密书页 book/${String(n).padStart(2, '0')}.bin（运行 tools/book-encrypt.mjs）`);
+
+for (const f of fs.readdirSync('audio')) if (f.endsWith('.mp3') && !keys.has(f.slice(0, -4))) bad(`audio/${f} 已经没有对应的句子，删掉它`);
 for (const k of keys) if (!fs.existsSync(`audio/${k}.mp3`)) bad(`缺读音 audio/${k}.mp3（运行 tools/tts.py 生成）`);
 const sw = fs.readFileSync('sw.js', 'utf8');
 for (const f of JSON.parse(sw.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'))) if (f !== './' && !fs.existsSync(f)) bad(`sw.js 缓存清单里的 ${f} 不存在`);

@@ -1,0 +1,160 @@
+{
+ "15": [
+  {
+   "line": "rubber.",
+   "text": "eraser."
+  },
+  {
+   "line": "rubber",
+   "text": "eraser",
+   "align": "center"
+  }
+ ],
+ "16": [
+  {
+   "line": "and a rubber.",
+   "text": "and an eraser.",
+   "grow": 1.3
+  },
+  {
+   "line": "a rubber and a ruler.",
+   "text": "an eraser and a ruler.",
+   "grow": 1.2
+  }
+ ],
+ "19": [
+  {
+   "line": "rubber",
+   "text": "eraser",
+   "align": "center"
+  }
+ ],
+ "23": [
+  {
+   "line": "How many",
+   "nth": 0,
+   "text": "How many dogs\ndo you have?",
+   "align": "center",
+   "down": true,
+   "grow": 1.7,
+   "cover": [
+    4,
+    0,
+    4,
+    34
+   ]
+  },
+  {
+   "line": "3.",
+   "text": "I have\n3 dogs.",
+   "px": 34,
+   "align": "center",
+   "grow": 3
+  }
+ ],
+ "26": [
+  {
+   "line": "Our pencils!",
+   "text": "My pencils!",
+   "align": "center"
+  }
+ ],
+ "28": [
+  {
+   "line": "a rubber",
+   "text": "an eraser",
+   "align": "center",
+   "grow": 1.3
+  }
+ ],
+ "35": [
+  {
+   "line": "I like green",
+   "text": "I like the\ngreen one.",
+   "bubble": true,
+   "align": "center",
+   "down": true
+  },
+  {
+   "line": "I like pink",
+   "text": "I like the\npink one.",
+   "bubble": true,
+   "align": "center",
+   "down": true
+  },
+  {
+   "line": "I like purple.",
+   "text": "I like the\npurple one.",
+   "bubble": true,
+   "align": "center",
+   "down": true
+  },
+  {
+   "line": "I like yellow",
+   "nth": 0,
+   "text": "I like the yellow one\ntoo. Give it to me.",
+   "bubble": true,
+   "down": true,
+   "grow": 1.6,
+   "cover": [
+    8,
+    6,
+    30,
+    46
+   ]
+  },
+  {
+   "line": "I like yellow",
+   "nth": 1,
+   "text": "I like the\nyellow one.",
+   "bubble": true,
+   "align": "center",
+   "down": true
+  }
+ ],
+ "40": [
+  {
+   "line": "I have a skip rope.",
+   "text": "I have a skipping rope.",
+   "grow": 1.0
+  },
+  {
+   "line": "I like my skip rope.",
+   "text": "I like my skipping rope.",
+   "grow": 1.0
+  },
+  {
+   "line": "skip rope",
+   "text": "skipping rope",
+   "align": "center",
+   "grow": 1.0
+  }
+ ],
+ "44": [
+  {
+   "line": "skip rope",
+   "text": "skipping rope",
+   "align": "center",
+   "grow": 1.4
+  }
+ ],
+ "54": [
+  {
+   "line": "a skip rope",
+   "text": "a skipping rope",
+   "align": "center",
+   "grow": 1.4
+  }
+ ],
+ "57": [
+  {
+   "line": "rubber",
+   "text": "eraser"
+  },
+  {
+   "line": "skip rope",
+   "text": "skipping rope",
+   "grow": 1.4
+  }
+ ]
+}

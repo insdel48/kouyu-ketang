@@ -1,3 +1,6 @@
 zz-test/
 __pycache__/
 .DS_Store
+tools/book-src/
+tools/.book-key
+tools/spots-auto.json
