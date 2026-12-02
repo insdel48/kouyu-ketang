@@ -90,7 +90,7 @@ function asrBanner() {
     if (s.phase === 'loading') {
       el.hidden = false;
       el.textContent = s.total && s.loaded < s.total
-        ? `第一次打分要下载约 100MB（${Math.round(s.loaded / s.total * 100)}%），建议连 Wi-Fi，下好以后不联网也能用`
+        ? `第一次打分要下载约 80MB（${Math.round(s.loaded / s.total * 100)}%），建议连 Wi-Fi，下好以后不联网也能用`
         : '打分包已下好，正在启动，马上就能打分…';
     } else if (s.phase === 'error') {
       el.hidden = false;

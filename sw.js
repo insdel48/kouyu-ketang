@@ -15,8 +15,8 @@ function coi(res) {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // 打分模型和识别库：下过一次就一直用本机的（很大，内容不变）
-  if (/\/(vendor|models)\//.test(url.pathname)) {
+  // 识别库：下过一次就一直用本机的（很大，内容不变）。打分模型从魔搭下载，由识别库自己缓存
+  if (/\/vendor\//.test(url.pathname)) {
     e.respondWith(caches.open(HEAVY).then(async c => {
       const hit = await c.match(e.request, { ignoreSearch: true });
       if (hit) return coi(hit);
