@@ -615,9 +615,10 @@ export function reader(app, start) {
   $('#next').onclick = () => step(1);
   // 拖页码条：页码立刻跟着变，书页等那一页解好了再换上，只换最后停的那页
   // 听着整页时拖：先不出声，松手后从停下的那页接着听
-  let lastScrub = Promise.resolve();
+  let lastScrub = Promise.resolve(), picks = 0;
   slider.oninput = () => {
     if (playingAll || resume) { stopAll(); held = true; mode = 'play'; renderOpts(); }
+    picks++;
     lastScrub = scrubTo(+slider.value, ++scrub);
   };
   async function scrubTo(to, my) {
@@ -631,8 +632,9 @@ export function reader(app, start) {
     held = h; slider.value = keep;
   }
   slider.onchange = async () => {
+    const at = picks;
     await lastScrub;
-    if (closed) return;
+    if (closed || at !== picks) return;  // 又选了别的页：由那一次来接着听
     slider.value = n;
     if (held && mode === 'play') { held = false; playPage(); }
   };
